@@ -6,7 +6,7 @@ Passkeys are additive: the password login keeps working for every account. Anyon
 
 ## Requirements
 
-- Shopware `>=6.7 <6.8`, tested with 6.7.16.0
+- Shopware `>=6.7 <6.8`, tested with 6.7.16.2
 - PHP 8.4 or higher
 
 ## Features
