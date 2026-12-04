@@ -7,10 +7,10 @@ use Shopware\Core\Framework\DataAbstractionLayer\EntityCollection;
 /**
  * @extends EntityCollection<PasskeyCredentialEntity>
  *
- * @method void                        add(PasskeyCredentialEntity $entity)
- * @method void                        set(string $key, PasskeyCredentialEntity $entity)
- * @method PasskeyCredentialEntity[]    getIterator()
- * @method PasskeyCredentialEntity[]    getElements()
+ * @method void add(PasskeyCredentialEntity $entity)
+ * @method void set(string $key, PasskeyCredentialEntity $entity)
+ * @method PasskeyCredentialEntity[] getIterator()
+ * @method PasskeyCredentialEntity[] getElements()
  * @method PasskeyCredentialEntity|null get(string $key)
  * @method PasskeyCredentialEntity|null first()
  * @method PasskeyCredentialEntity|null last()

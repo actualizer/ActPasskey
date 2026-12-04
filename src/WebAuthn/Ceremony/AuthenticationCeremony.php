@@ -9,7 +9,6 @@ use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Shopware\Core\Framework\Context;
 use Symfony\Component\Uid\Uuid as SymfonyUuid;
 use Webauthn\AuthenticatorAssertionResponse;
@@ -81,7 +80,7 @@ final class AuthenticationCeremony
     ): AuthenticationResult {
         $challenge = $this->challengeStore->consume($challengeId, ChallengePurpose::Authentication, $realm, $binding);
         if ($challenge === null) {
-            throw new RuntimeException('Invalid or expired authentication challenge.');
+            throw new \RuntimeException('Invalid or expired authentication challenge.');
         }
 
         $options = $this->buildOptions($realm, $host, $challenge, $context);
@@ -89,12 +88,12 @@ final class AuthenticationCeremony
         $credential = $this->serializer->deserializeCredential($rawResponseJson);
         $response = $credential->response;
         if (!$response instanceof AuthenticatorAssertionResponse) {
-            throw new RuntimeException('The response is not an assertion response.');
+            throw new \RuntimeException('The response is not an assertion response.');
         }
 
         $entity = $this->credentials->findOneByCredentialId($credential->rawId, $realm, $context);
         if ($entity === null) {
-            throw new RuntimeException('Unknown credential for this realm.');
+            throw new \RuntimeException('Unknown credential for this realm.');
         }
 
         // A credential is bound to the relying party it was registered for. The
@@ -106,7 +105,7 @@ final class AuthenticationCeremony
         // is a pre-Migration1752624300 legacy row with no stored binding and stays
         // usable so those owners are not locked out.
         if ($entity->getRpId() !== null && $entity->getRpId() !== $options->rpId) {
-            throw new RuntimeException('Credential is bound to a different relying party.');
+            throw new \RuntimeException('Credential is bound to a different relying party.');
         }
 
         $record = $this->toCredentialRecord($entity);
@@ -132,7 +131,7 @@ final class AuthenticationCeremony
 
         $accountId = $this->ownerId($entity);
         if ($accountId === null) {
-            throw new RuntimeException('Stored credential has no owner for its realm.');
+            throw new \RuntimeException('Stored credential has no owner for its realm.');
         }
 
         return new AuthenticationResult($accountId, $entity->getId());

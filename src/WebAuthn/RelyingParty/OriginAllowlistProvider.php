@@ -18,7 +18,9 @@ final class OriginAllowlistProvider
     ) {
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     */
     public function origins(Realm $realm, Context $context): array
     {
         $origins = [$this->toOrigin($this->appUrl)];

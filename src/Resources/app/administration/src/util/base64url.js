@@ -20,5 +20,8 @@ export function bufferToBase64Url(buffer) {
     for (let i = 0; i < bytes.length; i += 1) {
         binary += String.fromCharCode(bytes[i]);
     }
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(binary)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
 }

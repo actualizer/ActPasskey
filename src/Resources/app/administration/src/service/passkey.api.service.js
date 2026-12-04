@@ -24,46 +24,69 @@ class PasskeyApiService extends ApiService {
 
     list() {
         return this.httpClient
-            .post('_action/act-passkey/admin/credentials', {}, { headers: this.getBasicHeaders() })
+            .post(
+                '_action/act-passkey/admin/credentials',
+                {},
+                { headers: this.getBasicHeaders() }
+            )
             .then((response) => ApiService.handleResponse(response));
     }
 
     registerChallenge(displayName, userName, context) {
         return this.httpClient
-            .post('_action/act-passkey/admin/register-challenge', { displayName, userName }, { headers: this._headers(context) })
+            .post(
+                '_action/act-passkey/admin/register-challenge',
+                { displayName, userName },
+                { headers: this._headers(context) }
+            )
             .then((response) => ApiService.handleResponse(response));
     }
 
     register(payload, context) {
         return this.httpClient
-            .post('_action/act-passkey/admin/register', payload, { headers: this._headers(context) })
+            .post('_action/act-passkey/admin/register', payload, {
+                headers: this._headers(context),
+            })
             .then((response) => ApiService.handleResponse(response));
     }
 
     rename(id, name, context) {
         return this.httpClient
-            .patch(`_action/act-passkey/admin/credentials/${id}`, { name }, { headers: this._headers(context) })
+            .patch(
+                `_action/act-passkey/admin/credentials/${id}`,
+                { name },
+                { headers: this._headers(context) }
+            )
             .then((response) => ApiService.handleResponse(response));
     }
 
     remove(id, context) {
         return this.httpClient
-            .delete(`_action/act-passkey/admin/credentials/${id}`, { headers: this._headers(context) })
+            .delete(`_action/act-passkey/admin/credentials/${id}`, {
+                headers: this._headers(context),
+            })
             .then((response) => ApiService.handleResponse(response));
     }
 
     governanceList(realm, ownerId) {
         return this.httpClient
-            .post(`_action/act-passkey/governance/${realm}/${ownerId}/credentials`, {}, { headers: this.getBasicHeaders() })
+            .post(
+                `_action/act-passkey/governance/${realm}/${ownerId}/credentials`,
+                {},
+                { headers: this.getBasicHeaders() }
+            )
             .then((response) => ApiService.handleResponse(response));
     }
 
     // `context` is the sw-verify-user-modal result for admin users, null for customers.
     governanceRevoke(realm, ownerId, id, context) {
         return this.httpClient
-            .delete(`_action/act-passkey/governance/${realm}/${ownerId}/credentials/${id}`, {
-                headers: this._headers(context),
-            })
+            .delete(
+                `_action/act-passkey/governance/${realm}/${ownerId}/credentials/${id}`,
+                {
+                    headers: this._headers(context),
+                }
+            )
             .then((response) => ApiService.handleResponse(response));
     }
 }

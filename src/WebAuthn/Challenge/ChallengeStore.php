@@ -55,6 +55,7 @@ final class ChallengeStore
         ]);
         $item->expiresAfter($ttlSeconds + 5); // backstop; primary check below
         $this->cache->save($item);
+
         return $id;
     }
 
@@ -116,6 +117,7 @@ final class ChallengeStore
             }
             $encoded = $data['challenge'] ?? null;
             $raw = is_string($encoded) ? base64_decode($encoded, true) : false;
+
             return $raw === false ? null : $raw;
         } finally {
             $lock->release();

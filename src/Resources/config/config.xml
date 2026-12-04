@@ -37,4 +37,19 @@
             <helpText lang="de-DE">Zeigt Kunden ohne Passkey auf der Kontoübersicht einen Hinweis mit Link zur Einrichtung. Kunden können ihn wegklicken; nach dreimaligem Wegklicken erscheint er in diesem Browser nicht mehr.</helpText>
         </input-field>
     </card>
+
+    <card>
+        <title lang="en-GB">Limits</title>
+        <title lang="de-DE">Begrenzungen</title>
+
+        <input-field type="int">
+            <name>maxPasskeysPerAccount</name>
+            <defaultValue>10</defaultValue>
+            <min>1</min>
+            <label lang="en-GB">Maximum passkeys per account</label>
+            <label lang="de-DE">Maximale Anzahl Passkeys pro Konto</label>
+            <helpText lang="en-GB">Maximum number of passkeys one account can hold. Applies separately to customer and admin accounts. Customers use the value of the sales channel they register on; admins use the value set for all sales channels. Existing passkeys above the limit are kept, only adding new ones is blocked.</helpText>
+            <helpText lang="de-DE">Maximale Anzahl Passkeys pro Konto. Gilt getrennt für Kunden- und Admin-Konten. Kunden nutzen den Wert des Verkaufskanals, in dem sie sich registrieren; Admins den Wert für alle Verkaufskanäle. Bereits vorhandene Passkeys über dem Limit bleiben erhalten, nur das Hinzufügen weiterer wird blockiert.</helpText>
+        </input-field>
+    </card>
 </config>

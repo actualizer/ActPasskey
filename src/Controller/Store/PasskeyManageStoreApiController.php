@@ -7,6 +7,7 @@ use Actualize\Passkey\Controller\CredentialNameValidation;
 use Actualize\Passkey\Session\SessionRevoker;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimitReachedException;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use Actualize\Passkey\WebAuthn\Customer\CustomerEligibilityGuard;
 use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
@@ -178,6 +179,9 @@ class PasskeyManageStoreApiController
                 $this->displayNameFor($customer),
                 (string) $customer->getEmail(),
             );
+        } catch (PasskeyLimitReachedException $exception) {
+            // An expected refusal: let the core error envelope (400 + max) through.
+            throw $exception;
         } catch (\Throwable $exception) {
             // \Throwable, not the library's verification exception: webauthn-lib's
             // CounterException does not extend it, so a narrower catch would leak a 500.

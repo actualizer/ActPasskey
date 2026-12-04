@@ -17,7 +17,12 @@ export default class PasskeyLogin extends Plugin {
         this.loginUrl = this.el.dataset.loginUrl;
         this.errorText = this.el.dataset.errorText || '';
 
-        if (!window.PublicKeyCredential || !this.button || !this.challengeUrl || !this.loginUrl) {
+        if (
+            !window.PublicKeyCredential ||
+            !this.button ||
+            !this.challengeUrl ||
+            !this.loginUrl
+        ) {
             // Leave the wrapper hidden: the password form stays fully usable.
             return;
         }
@@ -39,10 +44,12 @@ export default class PasskeyLogin extends Plugin {
             const publicKey = {
                 ...options,
                 challenge: base64UrlToBuffer(options.challenge),
-                allowCredentials: (options.allowCredentials || []).map((credential) => ({
-                    ...credential,
-                    id: base64UrlToBuffer(credential.id),
-                })),
+                allowCredentials: (options.allowCredentials || []).map(
+                    (credential) => ({
+                        ...credential,
+                        id: base64UrlToBuffer(credential.id),
+                    })
+                ),
             };
 
             const credential = await navigator.credentials.get({ publicKey });
@@ -52,8 +59,12 @@ export default class PasskeyLogin extends Plugin {
                 rawId: bufferToBase64Url(credential.rawId),
                 type: credential.type,
                 response: {
-                    clientDataJSON: bufferToBase64Url(credential.response.clientDataJSON),
-                    authenticatorData: bufferToBase64Url(credential.response.authenticatorData),
+                    clientDataJSON: bufferToBase64Url(
+                        credential.response.clientDataJSON
+                    ),
+                    authenticatorData: bufferToBase64Url(
+                        credential.response.authenticatorData
+                    ),
                     signature: bufferToBase64Url(credential.response.signature),
                     userHandle: credential.response.userHandle
                         ? bufferToBase64Url(credential.response.userHandle)

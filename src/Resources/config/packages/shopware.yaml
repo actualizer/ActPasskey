@@ -10,19 +10,19 @@ shopware:
                 policy: 'time_backoff'
                 reset: '24 hours'
                 limits:
-                    -   limit: 5
-                        interval: '60 seconds'
-                    -   limit: 10
-                        interval: '300 seconds'
+                    - limit: 5
+                      interval: '60 seconds'
+                    - limit: 10
+                      interval: '300 seconds'
             act_passkey_delete:
                 enabled: true
                 policy: 'time_backoff'
                 reset: '24 hours'
                 limits:
-                    -   limit: 5
-                        interval: '60 seconds'
-                    -   limit: 10
-                        interval: '300 seconds'
+                    - limit: 5
+                      interval: '60 seconds'
+                    - limit: 10
+                      interval: '300 seconds'
             # Caps how many challenge entries one client can write into the
             # challenge pool. The login challenges key it by IP alone (the flow is
             # usernameless), so `fixed_window` over `time_backoff`: an escalating
@@ -41,7 +41,7 @@ shopware:
                 policy: 'time_backoff'
                 reset: '24 hours'
                 limits:
-                    -   limit: 10
-                        interval: '60 seconds'
-                    -   limit: 20
-                        interval: '300 seconds'
+                    - limit: 10
+                      interval: '60 seconds'
+                    - limit: 20
+                      interval: '300 seconds'

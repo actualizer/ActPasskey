@@ -38,6 +38,7 @@
             "alreadyRegistered": "This passkey is already registered for your account.",
             "cancelled": "The passkey registration was cancelled.",
             "rateLimited": "Too many attempts. Please wait {seconds} seconds and try again.",
+            "limitReached": "The maximum number of passkeys ({max}) has been reached. Please remove one first.",
             "nameTooLong": "The passkey name must not be longer than {max} characters.",
             "columnName": "Name",
             "columnCreatedAt": "Created at",

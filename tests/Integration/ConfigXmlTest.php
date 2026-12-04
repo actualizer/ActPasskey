@@ -94,6 +94,27 @@ final class ConfigXmlTest extends TestCase
         static::assertTrue($element['config']['defaultValue'] ?? null);
     }
 
+    public function testConfigXmlDeclaresMaxPasskeysPerAccountField(): void
+    {
+        $element = $this->findElement('ActPasskey.config.maxPasskeysPerAccount');
+
+        static::assertNotNull($element);
+        static::assertSame('int', $element['type']);
+        static::assertSame(1, (int) ($element['config']['min'] ?? 0)); // XML reader yields a string
+        foreach (['label', 'helpText'] as $key) {
+            static::assertNotEmpty($element['config'][$key]['en-GB'] ?? null, $key . ' en-GB');
+            static::assertNotEmpty($element['config'][$key]['de-DE'] ?? null, $key . ' de-DE');
+        }
+    }
+
+    public function testMaxPasskeysPerAccountDefaultsToTen(): void
+    {
+        $element = $this->findElement('ActPasskey.config.maxPasskeysPerAccount');
+
+        static::assertNotNull($element);
+        static::assertSame(10, $element['config']['defaultValue'] ?? null);
+    }
+
     /**
      * @return array<string, mixed>|null
      */

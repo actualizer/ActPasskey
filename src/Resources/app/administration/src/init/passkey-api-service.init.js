@@ -7,5 +7,9 @@ const { Application } = Shopware;
 // early pins a half-built one, which kills the boot.
 Application.addServiceProvider(
     'passkeyApiService',
-    (container) => new PasskeyApiService(Application.getContainer('init').httpClient, container.loginService),
+    (container) =>
+        new PasskeyApiService(
+            Application.getContainer('init').httpClient,
+            container.loginService
+        )
 );

@@ -5,6 +5,8 @@ namespace Actualize\Passkey\Tests\Integration\Controller;
 use Actualize\Passkey\Tests\Integration\WebAuthn\Ceremony\SoftwareAuthenticator;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimit;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimitReachedException;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +18,7 @@ use Shopware\Core\Framework\Test\RateLimiter\DisableRateLimiterCompilerPass;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\Framework\Test\TestCaseBase\KernelLifecycleManager;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\TestDefaults;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -193,6 +196,49 @@ final class PasskeyAdminManageControllerTest extends TestCase
         $owned = $this->credentials()->listOwned(Realm::Admin, $userA['id'], Context::createDefaultContext());
         self::assertCount(1, $owned);
         self::assertSame('My Laptop', $owned->first()?->getName());
+    }
+
+    public function testRegisterChallengeAtTheLimitReturnsTheLimitError(): void
+    {
+        $user = $this->createAdminUser();
+        $this->enrollPasskey($user['id'], 'First');
+        $this->setPasskeyLimit(1);
+
+        $response = $this->apiRequest(
+            'POST',
+            '/api/_action/act-passkey/admin/register-challenge',
+            $this->token($user, 'user-verified')
+        );
+
+        $this->assertLimitError($response);
+    }
+
+    /**
+     * The limit is reached between challenge and register (second tab): the core
+     * error must come through, not the generic 403.
+     */
+    public function testRegisterAtTheLimitReturnsTheLimitError(): void
+    {
+        $user = $this->createAdminUser();
+        $token = $this->token($user, 'user-verified');
+
+        $challengeResponse = $this->apiRequest('POST', '/api/_action/act-passkey/admin/register-challenge', $token);
+        $challenge = json_decode((string) $challengeResponse->getContent(), true);
+        self::assertIsArray($challenge);
+        self::assertIsArray($challenge['options'] ?? null);
+        $attestation = SoftwareAuthenticator::respondToCreate((string) json_encode($challenge['options']), $this->origin);
+
+        $this->enrollPasskey($user['id'], 'Second tab');
+        $this->setPasskeyLimit(1);
+
+        $response = $this->apiRequest('POST', '/api/_action/act-passkey/admin/register', $token, [
+            'passkey_response' => $attestation,
+            'passkey_challenge_id' => $challenge['challengeId'],
+            'name' => 'Too many',
+        ]);
+
+        $this->assertLimitError($response);
+        self::assertCount(1, $this->credentials()->listOwned(Realm::Admin, $user['id'], Context::createDefaultContext()));
     }
 
     public function testDeleteOfAForeignCredentialIsANoOp(): void
@@ -414,6 +460,22 @@ final class PasskeyAdminManageControllerTest extends TestCase
             $browser->getResponse()->getStatusCode(),
             (string) $browser->getResponse()->getContent()
         );
+    }
+
+    private function setPasskeyLimit(int $max): void
+    {
+        $config = $this->getContainer()->get(SystemConfigService::class);
+        self::assertInstanceOf(SystemConfigService::class, $config);
+        $config->set(PasskeyLimit::CONFIG_KEY, $max);
+    }
+
+    private function assertLimitError(Response $response): void
+    {
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), (string) $response->getContent());
+        $data = json_decode((string) $response->getContent(), true);
+        self::assertIsArray($data);
+        self::assertSame(PasskeyLimitReachedException::ERROR_CODE, $data['errors'][0]['code'] ?? null);
+        self::assertSame(1, $data['errors'][0]['meta']['parameters']['max'] ?? null);
     }
 
     private function challengeLimit(): int

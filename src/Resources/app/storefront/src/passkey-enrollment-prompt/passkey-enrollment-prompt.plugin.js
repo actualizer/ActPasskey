@@ -12,7 +12,9 @@ const Plugin = window.PluginBaseClass;
 export default class PasskeyEnrollmentPrompt extends Plugin {
     init() {
         this.storageKey = this.el.dataset.dismissKey || '';
-        this.dismissButton = this.el.querySelector('[data-act-passkey-enrollment-prompt-dismiss]');
+        this.dismissButton = this.el.querySelector(
+            '[data-act-passkey-enrollment-prompt-dismiss]'
+        );
 
         if (!window.PublicKeyCredential || !this.dismissButton) {
             return;
@@ -22,12 +24,17 @@ export default class PasskeyEnrollmentPrompt extends Plugin {
             return;
         }
 
-        this.dismissButton.addEventListener('click', this._onDismiss.bind(this));
+        this.dismissButton.addEventListener(
+            'click',
+            this._onDismiss.bind(this)
+        );
         this.el.hidden = false;
     }
 
     _onDismiss() {
-        this._write(JSON.stringify(dismiss(parseState(this._read()), Date.now())));
+        this._write(
+            JSON.stringify(dismiss(parseState(this._read()), Date.now()))
+        );
         this.el.hidden = true;
 
         // Hiding the focused button would drop focus to the document.

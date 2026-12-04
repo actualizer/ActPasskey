@@ -103,24 +103,6 @@ final class CredentialRepository
         );
     }
 
-    /**
-     * The combined id + realm + owner filter IS the IDOR defense for every mutation
-     * below: a row is only touchable when all three match. Never weaken this to
-     * id-only, and never inline a second copy — one owner check cannot drift.
-     */
-    private function assertOwned(string $id, Realm $realm, string $accountId, Context $context): bool
-    {
-        $ownerField = $realm === Realm::Admin ? 'userId' : 'customerId';
-
-        $criteria = (new Criteria([$id]))
-            ->addFilter(new EqualsFilter('realm', $realm->value))
-            ->addFilter(new EqualsFilter($ownerField, $accountId))
-            ->setLimit(1);
-
-        // Not owned or not found — identical outcome, no existence oracle for attackers.
-        return $this->credentialRepository->searchIds($criteria, $context)->getTotal() > 0;
-    }
-
     public function deleteOwned(string $id, Realm $realm, string $accountId, Context $context): bool
     {
         if (!$this->assertOwned($id, $realm, $accountId, $context)) {
@@ -199,5 +181,23 @@ final class CredentialRepository
         $collection = $this->credentialRepository->search($criteria, $context)->getEntities();
 
         return $collection;
+    }
+
+    /**
+     * The combined id + realm + owner filter IS the IDOR defense for every mutation
+     * below: a row is only touchable when all three match. Never weaken this to
+     * id-only, and never inline a second copy — one owner check cannot drift.
+     */
+    private function assertOwned(string $id, Realm $realm, string $accountId, Context $context): bool
+    {
+        $ownerField = $realm === Realm::Admin ? 'userId' : 'customerId';
+
+        $criteria = (new Criteria([$id]))
+            ->addFilter(new EqualsFilter('realm', $realm->value))
+            ->addFilter(new EqualsFilter($ownerField, $accountId))
+            ->setLimit(1);
+
+        // Not owned or not found — identical outcome, no existence oracle for attackers.
+        return $this->credentialRepository->searchIds($criteria, $context)->getTotal() > 0;
     }
 }

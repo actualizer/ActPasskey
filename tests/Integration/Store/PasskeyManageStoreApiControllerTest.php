@@ -7,6 +7,8 @@ use Actualize\Passkey\Session\SessionRevoker;
 use Actualize\Passkey\Tests\Integration\WebAuthn\Ceremony\SoftwareAuthenticator;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimit;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimitReachedException;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use Actualize\Passkey\WebAuthn\Customer\CustomerEligibilityGuard;
 use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
@@ -297,6 +299,77 @@ final class PasskeyManageStoreApiControllerTest extends TestCase
         $owned = $this->credentials()->listOwned(Realm::Customer, $customerId, Context::createDefaultContext());
         self::assertCount(1, $owned);
         self::assertSame('My Phone', $owned->first()?->getName());
+    }
+
+    public function testRegisterChallengeAtTheLimitReturnsTheLimitError(): void
+    {
+        $customerId = $this->createCustomerRow();
+        $this->enrollPasskey($customerId, 'First');
+        $this->setPasskeyLimit(1);
+        $context = $this->createCustomerContext($customerId);
+
+        try {
+            $this->controller()->registerChallenge(
+                $this->buildHostRequest(),
+                new RequestDataBag(['password' => self::PLAIN_PASSWORD]),
+                $context,
+                $this->customerOf($context)
+            );
+            self::fail('Expected the limit exception.');
+        } catch (PasskeyLimitReachedException $e) {
+            self::assertSame(1, $e->max);
+            self::assertSame(Response::HTTP_BAD_REQUEST, $e->getStatusCode());
+            self::assertSame(PasskeyLimitReachedException::ERROR_CODE, $e->getErrorCode());
+        }
+    }
+
+    /**
+     * The limit is reached between challenge and register (second tab): the core
+     * error must come through, not the generic 403.
+     */
+    public function testRegisterAtTheLimitReturnsTheLimitError(): void
+    {
+        $customerId = $this->createCustomerRow();
+        $context = $this->createCustomerContext($customerId);
+        $customer = $this->customerOf($context);
+        $controller = $this->controller();
+
+        $challengeResponse = $controller->registerChallenge(
+            $this->buildHostRequest(),
+            new RequestDataBag(['password' => self::PLAIN_PASSWORD]),
+            $context,
+            $customer
+        );
+        $challenge = json_decode((string) $challengeResponse->getContent(), true);
+        self::assertIsArray($challenge);
+        self::assertIsArray($challenge['options'] ?? null);
+        $attestation = SoftwareAuthenticator::respondToCreate((string) json_encode($challenge['options']), $this->origin);
+
+        $this->enrollPasskey($customerId, 'Second tab');
+        $this->setPasskeyLimit(1);
+
+        try {
+            $controller->register(
+                $this->buildHostRequest(),
+                new RequestDataBag([
+                    'password' => self::PLAIN_PASSWORD,
+                    'passkey_response' => $attestation,
+                    'passkey_challenge_id' => $challenge['challengeId'],
+                    'name' => 'Too many',
+                ]),
+                $context,
+                $customer
+            );
+            self::fail('Expected the limit exception.');
+        } catch (AccessDeniedHttpException $e) {
+            self::fail('The generic 403 must not replace the limit error.');
+        } catch (PasskeyLimitReachedException $e) {
+            self::assertSame(1, $e->max);
+            self::assertSame(Response::HTTP_BAD_REQUEST, $e->getStatusCode());
+            self::assertSame(PasskeyLimitReachedException::ERROR_CODE, $e->getErrorCode());
+        }
+
+        self::assertCount(1, $this->credentials()->listOwned(Realm::Customer, $customerId, Context::createDefaultContext()));
     }
 
     /**
@@ -764,6 +837,13 @@ final class PasskeyManageStoreApiControllerTest extends TestCase
         self::assertIsInt($limit);
 
         return $limit;
+    }
+
+    private function setPasskeyLimit(int $max): void
+    {
+        $config = $this->getContainer()->get(SystemConfigService::class);
+        self::assertInstanceOf(SystemConfigService::class, $config);
+        $config->set(PasskeyLimit::CONFIG_KEY, $max);
     }
 
     private function controller(): PasskeyManageStoreApiController

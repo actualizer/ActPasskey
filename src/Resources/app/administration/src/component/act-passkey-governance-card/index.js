@@ -97,7 +97,10 @@ Component.register('act-passkey-governance-card', {
 
             this.isLoading = true;
             try {
-                const response = await this.passkeyApiService.governanceList(this.realm, this.ownerId);
+                const response = await this.passkeyApiService.governanceList(
+                    this.realm,
+                    this.ownerId
+                );
                 this.passkeys = response.credentials || [];
             } catch {
                 this.createNotificationError({
@@ -138,7 +141,12 @@ Component.register('act-passkey-governance-card', {
 
             this.isLoading = true;
             try {
-                await this.passkeyApiService.governanceRevoke(this.realm, this.ownerId, item.id, context);
+                await this.passkeyApiService.governanceRevoke(
+                    this.realm,
+                    this.ownerId,
+                    item.id,
+                    context
+                );
                 this.createNotificationSuccess({
                     message: this.$t('act-passkey.governance.revokeSuccess'),
                 });
@@ -149,9 +157,12 @@ Component.register('act-passkey-governance-card', {
                 // of the generic error.
                 const seconds = rateLimitSeconds(error);
                 this.createNotificationError({
-                    message: seconds !== null
-                        ? this.$t('act-passkey.governance.rateLimited', { seconds })
-                        : this.$t('act-passkey.manage.error'),
+                    message:
+                        seconds !== null
+                            ? this.$t('act-passkey.governance.rateLimited', {
+                                  seconds,
+                              })
+                            : this.$t('act-passkey.manage.error'),
                 });
             } finally {
                 this.isLoading = false;

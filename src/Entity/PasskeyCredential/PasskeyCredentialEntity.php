@@ -16,14 +16,19 @@ class PasskeyCredentialEntity extends Entity
     protected ?string $rpId = null;
 
     protected ?string $userId = null;
+
     protected ?UserEntity $user = null;
 
     protected ?string $customerId = null;
+
     protected ?CustomerEntity $customer = null;
 
     protected string $credentialId;
+
     protected string $publicKey;
+
     protected int $signCount;
+
     protected string $userHandle;
 
     protected ?string $aaguid = null;

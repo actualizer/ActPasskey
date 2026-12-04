@@ -4,6 +4,7 @@ namespace Actualize\Passkey\Controller\Storefront;
 
 use Actualize\Passkey\Controller\Store\PasskeyManageStoreApiController;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimitReachedException;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\CustomerEntity;
 use Shopware\Core\Framework\RateLimiter\Exception\RateLimitExceededException;
@@ -50,6 +51,11 @@ class PasskeyManageStorefrontController extends StorefrontController
             // Wrong/missing step-up password: let the JS ceremony fail fast,
             // before ever prompting the browser's WebAuthn UI.
             return new JsonResponse(['error' => 'invalid_password'], Response::HTTP_BAD_REQUEST);
+        } catch (PasskeyLimitReachedException $exception) {
+            return new JsonResponse(
+                ['error' => 'limit_reached', 'max' => $exception->max],
+                Response::HTTP_BAD_REQUEST
+            );
         } catch (RateLimitExceededException $exception) {
             // The script tells the customer how long to wait instead of failing silently.
             return new JsonResponse(
@@ -75,6 +81,8 @@ class PasskeyManageStorefrontController extends StorefrontController
         } catch (ConstraintViolationException) {
             // The only validation on register is the step-up password.
             $this->addFlash(self::DANGER, $this->trans('act-passkey.manage.invalidPassword'));
+        } catch (PasskeyLimitReachedException $exception) {
+            $this->addFlash(self::DANGER, $this->trans('act-passkey.manage.limitReached', ['%max%' => $exception->max]));
         } catch (\Throwable) {
             // A stale challenge or a failed verification: one generic flash — never
             // leak a 500 for a failed enrollment.

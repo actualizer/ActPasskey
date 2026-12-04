@@ -1,6 +1,10 @@
 import template from './sw-profile-index-general.html.twig';
-import { base64UrlToBuffer, bufferToBase64Url } from '../../../../util/base64url';
+import {
+    base64UrlToBuffer,
+    bufferToBase64Url,
+} from '../../../../util/base64url';
 import { rateLimitSeconds } from '../../../../util/rate-limit';
+import { passkeyLimitMax } from '../../../../util/passkey-limit';
 
 const { Component } = Shopware;
 
@@ -111,7 +115,11 @@ Component.override('sw-profile-index-general', {
                 return;
             }
 
-            this.pendingAction = { type: 'rename', id: this.passkeyRenameItem.id, name };
+            this.pendingAction = {
+                type: 'rename',
+                id: this.passkeyRenameItem.id,
+                name,
+            };
             this.passkeyRenameItem = null;
             this.passkeyRenameValue = '';
             this.passkeyVerifyModalOpen = true;
@@ -157,16 +165,18 @@ Component.override('sw-profile-index-general', {
             // person may hold: both live on the same RP-ID, so without it the
             // chooser would show two identical entries. Purely a label — the server
             // resolves the account from the stored credential row, never from this.
-            const displayName = `${this.user.firstName} ${this.user.lastName}`.trim();
+            const displayName =
+                `${this.user.firstName} ${this.user.lastName}`.trim();
             const account = this.user.email || this.user.username;
             const userName = `${account} ${this.$t('act-passkey.manage.adminRealmSuffix')}`;
 
             try {
-                const { options, challengeId } = await this.passkeyApiService.registerChallenge(
-                    displayName,
-                    userName,
-                    context,
-                );
+                const { options, challengeId } =
+                    await this.passkeyApiService.registerChallenge(
+                        displayName,
+                        userName,
+                        context
+                    );
 
                 const publicKey = {
                     ...options,
@@ -175,21 +185,29 @@ Component.override('sw-profile-index-general', {
                         ...options.user,
                         id: base64UrlToBuffer(options.user.id),
                     },
-                    excludeCredentials: (options.excludeCredentials || []).map((credential) => ({
-                        ...credential,
-                        id: base64UrlToBuffer(credential.id),
-                    })),
+                    excludeCredentials: (options.excludeCredentials || []).map(
+                        (credential) => ({
+                            ...credential,
+                            id: base64UrlToBuffer(credential.id),
+                        })
+                    ),
                 };
 
-                const credential = await navigator.credentials.create({ publicKey });
+                const credential = await navigator.credentials.create({
+                    publicKey,
+                });
 
                 const attestation = {
                     id: credential.id,
                     rawId: bufferToBase64Url(credential.rawId),
                     type: credential.type,
                     response: {
-                        clientDataJSON: bufferToBase64Url(credential.response.clientDataJSON),
-                        attestationObject: bufferToBase64Url(credential.response.attestationObject),
+                        clientDataJSON: bufferToBase64Url(
+                            credential.response.clientDataJSON
+                        ),
+                        attestationObject: bufferToBase64Url(
+                            credential.response.attestationObject
+                        ),
                     },
                     clientExtensionResults: credential.getClientExtensionResults
                         ? credential.getClientExtensionResults()
@@ -204,7 +222,7 @@ Component.override('sw-profile-index-general', {
                         displayName,
                         userName,
                     },
-                    context,
+                    context
                 );
 
                 this.createNotificationSuccess({
@@ -221,11 +239,22 @@ Component.override('sw-profile-index-general', {
                     NotAllowedError: 'act-passkey.manage.cancelled',
                 };
                 const seconds = rateLimitSeconds(error);
+                const max = passkeyLimitMax(error);
                 let message;
-                if (seconds !== null) {
-                    message = this.$t('act-passkey.manage.rateLimited', { seconds });
+                if (max !== null) {
+                    message = this.$t('act-passkey.manage.limitReached', {
+                        max,
+                    });
+                } else if (seconds !== null) {
+                    message = this.$t('act-passkey.manage.rateLimited', {
+                        seconds,
+                    });
                 } else {
-                    message = this.$t(Object.hasOwn(messages, error?.name) ? messages[error.name] : 'act-passkey.manage.error');
+                    message = this.$t(
+                        Object.hasOwn(messages, error?.name)
+                            ? messages[error.name]
+                            : 'act-passkey.manage.error'
+                    );
                 }
                 this.createNotificationError({ message });
             } finally {
@@ -243,7 +272,9 @@ Component.override('sw-profile-index-general', {
                 const tooLong = error?.response?.status === 400;
                 this.createNotificationError({
                     message: tooLong
-                        ? this.$t('act-passkey.manage.nameTooLong', { max: 128 })
+                        ? this.$t('act-passkey.manage.nameTooLong', {
+                              max: 128,
+                          })
                         : this.$t('act-passkey.manage.error'),
                 });
                 this.isPasskeyLoading = false;
@@ -261,9 +292,12 @@ Component.override('sw-profile-index-general', {
             } catch (error) {
                 const seconds = rateLimitSeconds(error);
                 this.createNotificationError({
-                    message: seconds !== null
-                        ? this.$t('act-passkey.manage.rateLimited', { seconds })
-                        : this.$t('act-passkey.manage.error'),
+                    message:
+                        seconds !== null
+                            ? this.$t('act-passkey.manage.rateLimited', {
+                                  seconds,
+                              })
+                            : this.$t('act-passkey.manage.error'),
                 });
                 this.isPasskeyLoading = false;
             }

@@ -7,6 +7,7 @@ use Actualize\Passkey\Subscriber\Storefront\AccountProfilePasskeysSubscriber;
 use Actualize\Passkey\Tests\Integration\WebAuthn\Ceremony\SoftwareAuthenticator;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimit;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\System\SalesChannel\Context\AbstractSalesChannelContextFactory;
 use Shopware\Core\System\SalesChannel\Context\SalesChannelContextFactory;
 use Shopware\Core\System\SalesChannel\Context\SalesChannelContextService;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\TestDefaults;
 use Shopware\Storefront\Page\Account\Profile\AccountProfilePage;
 use Shopware\Storefront\Page\Account\Profile\AccountProfilePageLoadedEvent;
@@ -161,6 +163,44 @@ final class PasskeyManageStorefrontControllerTest extends TestCase
         $profileResponse = $this->request('GET', 'account/profile', []);
         self::assertSame(200, $profileResponse->getStatusCode());
         self::assertStringContainsString('Passkey registered', (string) $profileResponse->getContent());
+    }
+
+    public function testRegisterChallengeAtTheLimitAnswersLimitReached(): void
+    {
+        $this->createLoggedInCustomer();
+        $this->setPasskeyLimit(1);
+
+        $response = $this->request('POST', 'account/passkey/register-challenge', ['password' => self::PLAIN_PASSWORD]);
+
+        self::assertSame(400, $response->getStatusCode(), (string) $response->getContent());
+        self::assertSame(['error' => 'limit_reached', 'max' => 1], json_decode((string) $response->getContent(), true));
+    }
+
+    public function testRegisterAtTheLimitAddsTheLimitFlash(): void
+    {
+        $customerId = $this->createLoggedInCustomer();
+        $this->setPasskeyLimit(1);
+
+        $response = $this->request('POST', 'account/passkey/register', [
+            'password' => self::PLAIN_PASSWORD,
+            'passkey_response' => '{}',
+            'passkey_challenge_id' => Uuid::randomHex(),
+            'name' => 'Too many',
+        ]);
+
+        self::assertSame(302, $response->getStatusCode(), (string) $response->getContent());
+        self::assertStringContainsString('/account/profile', (string) $response->headers->get('Location'));
+        self::assertSame(
+            1,
+            $this->credentials()->listOwned(Realm::Customer, $customerId, Context::createDefaultContext())->count()
+        );
+
+        $profileResponse = $this->request('GET', 'account/profile', []);
+        self::assertSame(200, $profileResponse->getStatusCode());
+        self::assertStringContainsString(
+            'The maximum number of passkeys (1) has been reached. Please remove one first.',
+            (string) $profileResponse->getContent()
+        );
     }
 
     public function testWrongPasswordProducesErrorFlashAndNoCredential(): void
@@ -355,6 +395,13 @@ final class PasskeyManageStorefrontControllerTest extends TestCase
                 ]], $systemContext);
             }
         );
+    }
+
+    private function setPasskeyLimit(int $max): void
+    {
+        $config = $this->getContainer()->get(SystemConfigService::class);
+        self::assertInstanceOf(SystemConfigService::class, $config);
+        $config->set(PasskeyLimit::CONFIG_KEY, $max);
     }
 
     private function credentials(): CredentialRepository

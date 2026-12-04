@@ -64,6 +64,7 @@ final class AccountProfilePasskeysSubscriber implements EventSubscriberInterface
             // after login). That must never take down the whole profile page; the
             // template treats a missing extension as an empty list.
             $this->logger->notice('Passkey profile listing skipped', ['exception' => $exception]);
+
             return;
         }
 
@@ -81,6 +82,7 @@ final class AccountProfilePasskeysSubscriber implements EventSubscriberInterface
      * can flag them without re-deriving the reachable set.
      *
      * @param list<string> $reachableRpIds
+     *
      * @return list<string>
      */
     private function orphanedIds(PasskeyCredentialCollection $credentials, array $reachableRpIds): array

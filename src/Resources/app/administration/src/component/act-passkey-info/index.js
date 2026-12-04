@@ -12,7 +12,7 @@ Component.register('act-passkey-info', {
         howToItems() {
             return Array.from(
                 { length: HOW_TO_ITEM_COUNT },
-                (_, index) => `act-passkey.settings.info.howTo.item${index + 1}`,
+                (_, index) => `act-passkey.settings.info.howTo.item${index + 1}`
             );
         },
     },

@@ -28,11 +28,11 @@ export function parseState(raw) {
     try {
         const state = JSON.parse(raw);
         if (
-            state !== null
-            && typeof state === 'object'
-            && Number.isInteger(state.count)
-            && state.count >= 0
-            && Number.isFinite(state.snoozedUntil)
+            state !== null &&
+            typeof state === 'object' &&
+            Number.isInteger(state.count) &&
+            state.count >= 0 &&
+            Number.isFinite(state.snoozedUntil)
         ) {
             return { count: state.count, snoozedUntil: state.snoozedUntil };
         }

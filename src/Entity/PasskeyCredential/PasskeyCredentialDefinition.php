@@ -62,10 +62,10 @@ class PasskeyCredentialDefinition extends EntityDefinition
             (new StringField('realm', 'realm'))->addFlags(new Required()),
             new StringField('rp_id', 'rpId'),
 
-            (new FkField('user_id', 'userId', UserDefinition::class)),
+            new FkField('user_id', 'userId', UserDefinition::class),
             new ManyToOneAssociationField('user', 'user_id', UserDefinition::class, 'id', false),
 
-            (new FkField('customer_id', 'customerId', CustomerDefinition::class)),
+            new FkField('customer_id', 'customerId', CustomerDefinition::class),
             new ManyToOneAssociationField('customer', 'customer_id', CustomerDefinition::class, 'id', false),
 
             (new BlobField('credential_id', 'credentialId'))->addFlags(new Required()),

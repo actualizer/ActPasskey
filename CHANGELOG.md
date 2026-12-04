@@ -1,3 +1,7 @@
+# 1.4.0
+
+- Added: a configurable maximum number of passkeys per account (setting **Maximum passkeys per account**, default 10, per sales channel for customers). Registering another passkey beyond the limit is refused with a clear message in the storefront, the administration and the Store API (`400`, error code `ACT_PASSKEY__LIMIT_REACHED`). Existing passkeys above the limit are kept.
+
 # 1.3.2
 
 - Fixed: on Shopware 6.7.0 to 6.7.2 the password confirmation in the customer account failed, and on 6.7.0 loading the passkeys of a sales channel failed, because the plugin used Shopware APIs that only exist in later 6.7 releases.

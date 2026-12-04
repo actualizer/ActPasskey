@@ -15,7 +15,9 @@ Application.addServiceProviderDecorator('loginService', (loginService) => {
      * @param {string} [expectedUsername] pins the login to this user (inactivity screen);
      *     the grant refuses any other user's passkey before issuing a token.
      */
-    loginService.loginByPasskey = async function loginByPasskey(expectedUsername = '') {
+    loginService.loginByPasskey = async function loginByPasskey(
+        expectedUsername = ''
+    ) {
         if (!window.PublicKeyCredential) {
             throw new Error('passkey-unsupported');
         }
@@ -23,17 +25,19 @@ Application.addServiceProviderDecorator('loginService', (loginService) => {
         const challengeResponse = await httpClient.post(
             '/_action/act-passkey/admin/login-challenge',
             {},
-            { baseURL: context.apiPath },
+            { baseURL: context.apiPath }
         );
         const { options, challengeId } = challengeResponse.data;
 
         const publicKey = {
             ...options,
             challenge: base64UrlToBuffer(options.challenge),
-            allowCredentials: (options.allowCredentials || []).map((credential) => ({
-                ...credential,
-                id: base64UrlToBuffer(credential.id),
-            })),
+            allowCredentials: (options.allowCredentials || []).map(
+                (credential) => ({
+                    ...credential,
+                    id: base64UrlToBuffer(credential.id),
+                })
+            ),
         };
 
         const credential = await navigator.credentials.get({ publicKey });
@@ -43,12 +47,20 @@ Application.addServiceProviderDecorator('loginService', (loginService) => {
             rawId: bufferToBase64Url(credential.rawId),
             type: credential.type,
             response: {
-                clientDataJSON: bufferToBase64Url(credential.response.clientDataJSON),
-                authenticatorData: bufferToBase64Url(credential.response.authenticatorData),
+                clientDataJSON: bufferToBase64Url(
+                    credential.response.clientDataJSON
+                ),
+                authenticatorData: bufferToBase64Url(
+                    credential.response.authenticatorData
+                ),
                 signature: bufferToBase64Url(credential.response.signature),
-                userHandle: credential.response.userHandle ? bufferToBase64Url(credential.response.userHandle) : null,
+                userHandle: credential.response.userHandle
+                    ? bufferToBase64Url(credential.response.userHandle)
+                    : null,
             },
-            clientExtensionResults: credential.getClientExtensionResults ? credential.getClientExtensionResults() : {},
+            clientExtensionResults: credential.getClientExtensionResults
+                ? credential.getClientExtensionResults()
+                : {},
         };
 
         const tokenResponse = await httpClient.post(
@@ -61,7 +73,7 @@ Application.addServiceProviderDecorator('loginService', (loginService) => {
                 passkey_challenge_id: challengeId,
                 passkey_expected_username: expectedUsername,
             },
-            { baseURL: context.apiPath },
+            { baseURL: context.apiPath }
         );
 
         // Mirrors core's loginByUsername(): a stale activity timestamp would log the

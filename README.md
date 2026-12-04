@@ -14,6 +14,7 @@ Passkeys are additive: the password login keeps working for every account. Anyon
 - Passwordless, phishing-resistant login via Passkeys (WebAuthn) for storefront customers
 - Passwordless login via Passkeys (WebAuthn) for administration users
 - Usernameless sign-in (discoverable credentials): the browser offers the matching passkey, no username needed
+- Configurable maximum number of passkeys per account (default 10)
 - Invites customers without a passkey to add one (account overview, can be switched off)
 - Removing a passkey signs the account out on its other devices
 - Self-service management: register, rename and revoke your own passkeys from the admin profile page or the customer account
@@ -79,6 +80,15 @@ A passkey that is already registered for the account cannot be registered a seco
 On the account overview, customers without a passkey see a card that links to the **Passkeys** section of the profile (`/account/profile#act-passkeys`). **Not now** hides it for 30 days in that browser; after the third dismissal it no longer appears in that browser. Nothing is stored on the server for this.
 
 The prompt is switched on by default and stays on after an update to 1.3.0, even though no setting has been saved yet. To switch it off, untick **Invite customers to add a passkey** in the plugin configuration under **Customer prompts**; the setting can be made per sales channel.
+
+### Passkey limit per account
+
+Each account can hold a limited number of passkeys, 10 by default. Change it in the plugin configuration under **Limits**, setting **Maximum passkeys per account** (minimum 1). An unset or invalid value counts as 10, so the limit also applies after an update without saving the setting.
+
+- The limit applies separately to customer and administration accounts. For customers the value of the sales channel they register on applies (set per sales channel as usual); for administration users the value for all sales channels applies.
+- All passkeys of the account count, including those bound to other domains and orphaned ones.
+- The limit is checked before the browser prompt and again before the passkey is saved. Existing passkeys above the limit are kept; lowering the setting deletes nothing, it only blocks adding more. The storefront and the administration show a message when the limit is reached.
+- Headless: `POST /store-api/act-passkey/register-challenge` and `POST /store-api/act-passkey/register` answer `400` with `errors[0].code = ACT_PASSKEY__LIMIT_REACHED` and the limit in `errors[0].meta.parameters.max`.
 
 ### Revoking passkeys of other accounts
 

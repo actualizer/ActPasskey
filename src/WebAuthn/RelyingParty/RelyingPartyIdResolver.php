@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace Actualize\Passkey\WebAuthn\RelyingParty;
 
 use Actualize\Passkey\WebAuthn\Credential\Realm;
@@ -60,7 +61,7 @@ final class RelyingPartyIdResolver
 
     /**
      * @param list<string> $storefrontHosts already-fetched active storefront hosts,
-     *     so a single call does not re-query the repository per candidate.
+     *                                      so a single call does not re-query the repository per candidate.
      */
     private function resolveAgainst(Realm $realm, string $host, array $storefrontHosts): string
     {

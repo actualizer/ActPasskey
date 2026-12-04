@@ -5,11 +5,12 @@ namespace Actualize\Passkey\WebAuthn\Ceremony;
 use Actualize\Passkey\WebAuthn\Challenge\ChallengePurpose;
 use Actualize\Passkey\WebAuthn\Challenge\ChallengeStore;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimit;
+use Actualize\Passkey\WebAuthn\Credential\PasskeyLimitReachedException;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use Actualize\Passkey\WebAuthn\Credential\UserHandleProvider;
 use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
 use Cose\Algorithms;
-use RuntimeException;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Webauthn\AuthenticatorAttestationResponse;
@@ -34,6 +35,7 @@ final class RegistrationCeremony
         private readonly UserHandleProvider $userHandles,
         private readonly RelyingPartyIdResolver $rpIdResolver,
         private readonly WebauthnSerializer $serializer,
+        private readonly PasskeyLimit $limit,
     ) {
     }
 
@@ -48,6 +50,8 @@ final class RegistrationCeremony
         string $displayName = '',
         string $userName = ''
     ): array {
+        $this->assertBelowLimit($realm, $accountId, $context);
+
         $challenge = random_bytes(32);
         $challengeId = $this->challengeStore->issue($challenge, ChallengePurpose::Registration, $realm);
         $options = $this->buildOptions($realm, $accountId, $host, $challenge, $context, $displayName, $userName);
@@ -70,12 +74,14 @@ final class RegistrationCeremony
         string $userName = ''
     ): void {
         if (mb_strlen($name) > CredentialRepository::MAX_NAME_LENGTH) {
-            throw new RuntimeException('Credential name exceeds the maximum allowed length.');
+            throw new \RuntimeException('Credential name exceeds the maximum allowed length.');
         }
+
+        $this->assertBelowLimit($realm, $accountId, $context);
 
         $challenge = $this->challengeStore->consume($challengeId, ChallengePurpose::Registration, $realm);
         if ($challenge === null) {
-            throw new RuntimeException('Invalid or expired registration challenge.');
+            throw new \RuntimeException('Invalid or expired registration challenge.');
         }
 
         // Rebuild the options with the SAME challenge that was just consumed, so
@@ -85,7 +91,7 @@ final class RegistrationCeremony
         $credential = $this->serializer->deserializeCredential($rawResponseJson);
         $response = $credential->response;
         if (!$response instanceof AuthenticatorAttestationResponse) {
-            throw new RuntimeException('The response is not an attestation response.');
+            throw new \RuntimeException('The response is not an attestation response.');
         }
 
         $validator = AuthenticatorAttestationResponseValidator::create(
@@ -109,6 +115,20 @@ final class RegistrationCeremony
             'transports' => $record->transports,
             'name' => $name,
         ], $context);
+    }
+
+    /**
+     * Counts every credential of the account, whatever its rp id: they all occupy a
+     * slot. Checked again in verify() because the limit can be reached between the
+     * challenge and the attestation.
+     */
+    private function assertBelowLimit(Realm $realm, string $accountId, Context $context): void
+    {
+        $max = $this->limit->for($realm, $context);
+
+        if ($this->credentials->listOwned($realm, $accountId, $context)->count() >= $max) {
+            throw new PasskeyLimitReachedException($max);
+        }
     }
 
     private function buildOptions(

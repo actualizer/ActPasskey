@@ -11,24 +11,44 @@ const Plugin = window.PluginBaseClass;
  */
 export default class PasskeyManage extends Plugin {
     init() {
-        this.registerWrapper = this.el.querySelector('[data-act-passkey-manage-register]');
-        this.startButton = this.el.querySelector('[data-act-passkey-manage-start]');
-        this.cancelButton = this.el.querySelector('[data-act-passkey-manage-cancel]');
+        this.registerWrapper = this.el.querySelector(
+            '[data-act-passkey-manage-register]'
+        );
+        this.startButton = this.el.querySelector(
+            '[data-act-passkey-manage-start]'
+        );
+        this.cancelButton = this.el.querySelector(
+            '[data-act-passkey-manage-cancel]'
+        );
         this.form = this.el.querySelector('[data-act-passkey-manage-form]');
-        this.passwordInput = this.el.querySelector('[data-act-passkey-manage-password]');
-        this.errorBox = this.el.querySelector('[data-act-passkey-manage-error]');
+        this.passwordInput = this.el.querySelector(
+            '[data-act-passkey-manage-password]'
+        );
+        this.errorBox = this.el.querySelector(
+            '[data-act-passkey-manage-error]'
+        );
         this.challengeUrl = this.el.dataset.challengeUrl;
         this.registerUrl = this.el.dataset.registerUrl;
         this.errorText = this.el.dataset.errorText || '';
-        this.alreadyRegisteredText = this.el.dataset.alreadyRegisteredText || this.errorText;
+        this.alreadyRegisteredText =
+            this.el.dataset.alreadyRegisteredText || this.errorText;
         this.cancelledText = this.el.dataset.cancelledText || this.errorText;
-        this.invalidPasswordText = this.el.dataset.invalidPasswordText || this.errorText;
+        this.invalidPasswordText =
+            this.el.dataset.invalidPasswordText || this.errorText;
         // Core's throttle text; it still carries the %seconds% placeholder.
         this.throttledText = this.el.dataset.throttledText || '';
+        // Still carries the %max% placeholder.
+        this.limitReachedText = this.el.dataset.limitReachedText || '';
 
         this._initItems();
 
-        if (!window.PublicKeyCredential || !this.registerWrapper || !this.form || !this.challengeUrl || !this.registerUrl) {
+        if (
+            !window.PublicKeyCredential ||
+            !this.registerWrapper ||
+            !this.form ||
+            !this.challengeUrl ||
+            !this.registerUrl
+        ) {
             return;
         }
 
@@ -42,20 +62,37 @@ export default class PasskeyManage extends Plugin {
     // authenticator and stay available when the browser cannot do passkeys.
     _initItems() {
         this.el.querySelectorAll('[data-act-passkey-item]').forEach((item) => {
-            const actions = item.querySelectorAll('[data-act-passkey-item-actions]');
-            const renameForm = item.querySelector('[data-act-passkey-rename-form]');
-            const deleteForm = item.querySelector('[data-act-passkey-delete-form]');
-            const renameCancel = item.querySelector('[data-act-passkey-rename-cancel]');
-            const deleteCancel = item.querySelector('[data-act-passkey-delete-cancel]');
-            const renameToggle = item.querySelector('[data-act-passkey-rename-toggle]');
-            const deleteToggle = item.querySelector('[data-act-passkey-delete-toggle]');
+            const actions = item.querySelectorAll(
+                '[data-act-passkey-item-actions]'
+            );
+            const renameForm = item.querySelector(
+                '[data-act-passkey-rename-form]'
+            );
+            const deleteForm = item.querySelector(
+                '[data-act-passkey-delete-form]'
+            );
+            const renameCancel = item.querySelector(
+                '[data-act-passkey-rename-cancel]'
+            );
+            const deleteCancel = item.querySelector(
+                '[data-act-passkey-delete-cancel]'
+            );
+            const renameToggle = item.querySelector(
+                '[data-act-passkey-rename-toggle]'
+            );
+            const deleteToggle = item.querySelector(
+                '[data-act-passkey-delete-toggle]'
+            );
 
             if (!actions.length || !renameForm || !deleteForm) {
                 return;
             }
 
             const setExpanded = (toggle, expanded) => {
-                toggle?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                toggle?.setAttribute(
+                    'aria-expanded',
+                    expanded ? 'true' : 'false'
+                );
             };
 
             // The toggles stay visible while their form is open: that is what makes
@@ -86,12 +123,16 @@ export default class PasskeyManage extends Plugin {
 
             if (renameCancel) {
                 renameCancel.hidden = false;
-                renameCancel.addEventListener('click', () => collapse(renameToggle));
+                renameCancel.addEventListener('click', () =>
+                    collapse(renameToggle)
+                );
             }
 
             if (deleteCancel) {
                 deleteCancel.hidden = false;
-                deleteCancel.addEventListener('click', () => collapse(deleteToggle));
+                deleteCancel.addEventListener('click', () =>
+                    collapse(deleteToggle)
+                );
             }
 
             // Saving the unchanged name is no rename: close the form instead of
@@ -163,7 +204,9 @@ export default class PasskeyManage extends Plugin {
             });
 
             if (!challengeResponse.ok) {
-                const failure = await challengeResponse.json().catch(() => ({}));
+                const failure = await challengeResponse
+                    .json()
+                    .catch(() => ({}));
                 this._showError(this._challengeErrorText(failure));
                 return;
             }
@@ -177,21 +220,29 @@ export default class PasskeyManage extends Plugin {
                     ...options.user,
                     id: base64UrlToBuffer(options.user.id),
                 },
-                excludeCredentials: (options.excludeCredentials || []).map((credential) => ({
-                    ...credential,
-                    id: base64UrlToBuffer(credential.id),
-                })),
+                excludeCredentials: (options.excludeCredentials || []).map(
+                    (credential) => ({
+                        ...credential,
+                        id: base64UrlToBuffer(credential.id),
+                    })
+                ),
             };
 
-            const credential = await navigator.credentials.create({ publicKey });
+            const credential = await navigator.credentials.create({
+                publicKey,
+            });
 
             const attestation = {
                 id: credential.id,
                 rawId: bufferToBase64Url(credential.rawId),
                 type: credential.type,
                 response: {
-                    clientDataJSON: bufferToBase64Url(credential.response.clientDataJSON),
-                    attestationObject: bufferToBase64Url(credential.response.attestationObject),
+                    clientDataJSON: bufferToBase64Url(
+                        credential.response.clientDataJSON
+                    ),
+                    attestationObject: bufferToBase64Url(
+                        credential.response.attestationObject
+                    ),
                 },
                 clientExtensionResults: credential.getClientExtensionResults
                     ? credential.getClientExtensionResults()
@@ -204,14 +255,29 @@ export default class PasskeyManage extends Plugin {
         }
     }
 
-    // The challenge route answers a wrong password and a throttled request with a
-    // JSON reason; anything else (network, server error) gets the generic text.
+    // The challenge route answers a wrong password, a reached passkey limit and a
+    // throttled request with a JSON reason; anything else (network, server error)
+    // gets the generic text.
     _challengeErrorText(failure) {
         if (failure?.error === 'invalid_password') {
             return this.invalidPasswordText;
         }
-        if (failure?.error === 'throttled' && this.throttledText && Number.isInteger(failure.waitTime)) {
-            return this.throttledText.replace('%seconds%', String(failure.waitTime));
+        if (
+            failure?.error === 'limit_reached' &&
+            this.limitReachedText &&
+            Number.isInteger(failure.max)
+        ) {
+            return this.limitReachedText.replace('%max%', String(failure.max));
+        }
+        if (
+            failure?.error === 'throttled' &&
+            this.throttledText &&
+            Number.isInteger(failure.waitTime)
+        ) {
+            return this.throttledText.replace(
+                '%seconds%',
+                String(failure.waitTime)
+            );
         }
         return this.errorText;
     }

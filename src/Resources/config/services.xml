@@ -62,6 +62,11 @@
         <!-- Builds the webauthn-lib serializer once (none-attestation only). -->
         <service id="Actualize\Passkey\WebAuthn\Ceremony\WebauthnSerializer" public="true"/>
 
+        <!-- Per-account passkey cap from plugin config (default 10). -->
+        <service id="Actualize\Passkey\WebAuthn\Credential\PasskeyLimit">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
+
         <!-- Registration ("attestation") ceremony: builds creation options and
              verifies the browser attestation via the real webauthn-lib validator. -->
         <service id="Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony" public="true">
@@ -71,6 +76,7 @@
             <argument type="service" id="Actualize\Passkey\WebAuthn\Credential\UserHandleProvider"/>
             <argument type="service" id="Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver"/>
             <argument type="service" id="Actualize\Passkey\WebAuthn\Ceremony\WebauthnSerializer"/>
+            <argument type="service" id="Actualize\Passkey\WebAuthn\Credential\PasskeyLimit"/>
         </service>
 
         <!-- Authentication ("assertion") ceremony: usernameless request options,

@@ -31,6 +31,7 @@
             "alreadyRegistered": "This passkey is already registered for your account.",
             "cancelled": "The passkey registration was cancelled.",
             "invalidPassword": "The password is incorrect.",
+            "limitReached": "The maximum number of passkeys (%max%) has been reached. Please remove one first.",
             "nameTooLong": "The passkey name must not be longer than %max% characters.",
             "lastUsed": "Last used: %date%",
             "neverUsed": "Never used",

@@ -23,7 +23,7 @@ monolog:
     handlers:
         act_passkey:
             type: rotating_file
-            path: "%kernel.logs_dir%/act_passkey_%kernel.environment%.log"
+            path: '%kernel.logs_dir%/act_passkey_%kernel.environment%.log'
             level: warning
             channels: [act_passkey]
             max_files: 30

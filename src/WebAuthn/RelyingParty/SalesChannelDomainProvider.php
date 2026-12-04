@@ -23,7 +23,9 @@ final class SalesChannelDomainProvider
     {
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     */
     public function hosts(Context $context): array
     {
         $hosts = [];
@@ -37,7 +39,9 @@ final class SalesChannelDomainProvider
         return array_values(array_unique($hosts));
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     */
     public function origins(Context $context): array
     {
         $origins = [];
