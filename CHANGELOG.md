@@ -1,3 +1,8 @@
+# 1.4.1
+
+- Service and route definitions moved from XML to PHP, because Shopware 6.8 no longer loads XML configuration. Nothing changes in behaviour.
+- Tested with Shopware 6.7.17.0.
+
 # 1.4.0
 
 - Added: a configurable maximum number of passkeys per account (setting **Maximum passkeys per account**, default 10, per sales channel for customers). Registering another passkey beyond the limit is refused with a clear message in the storefront, the administration and the Store API (`400`, error code `ACT_PASSKEY__LIMIT_REACHED`). Existing passkeys above the limit are kept.
