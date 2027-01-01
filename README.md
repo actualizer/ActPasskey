@@ -6,7 +6,7 @@ Passkeys are additive: the password login keeps working for every account. Anyon
 
 ## Requirements
 
-- Shopware `>=6.7 <6.8`, tested with 6.7.17.0
+- Shopware `>=6.7 <6.8`, tested with 6.7.17.1
 - PHP 8.4 or higher
 
 ## Features
@@ -16,7 +16,7 @@ Passkeys are additive: the password login keeps working for every account. Anyon
 - Usernameless sign-in (discoverable credentials): the browser offers the matching passkey, no username needed
 - Configurable maximum number of passkeys per account (default 10)
 - Invites customers without a passkey to add one (account overview, can be switched off)
-- Removing a passkey signs the account out on its other devices
+- Customers who remove a passkey are signed out on their other devices
 - Self-service management: register, rename and revoke your own passkeys from the admin profile page or the customer account
 - Operator revocation: authorised administrators can revoke — never create — the passkeys of other admin users and customers
 - Admin and customer passkeys are strictly separated: a customer passkey can never authenticate an administrator
@@ -42,6 +42,12 @@ bin/console cache:clear
    bin/console plugin:install --activate ActPasskey
    bin/console cache:clear
    ```
+
+### Uninstalling
+
+Uninstalling the plugin deletes all passkeys of customers and administrators, unless you choose to keep the plugin data (`bin/console plugin:uninstall --keep-user-data ActPasskey` on the command line). With the data kept, existing passkeys work again after a reinstall. The password login is never affected.
+
+Up to version 1.4.1 an uninstall left the passkey tables behind, and a later installation stopped with `Duplicate column name 'last_used_at'`. To recover, update the plugin files to 1.4.2 or later, run `bin/console plugin:refresh` and install the plugin again. Passkeys still stored in those tables are kept.
 
 ## Usage
 
@@ -130,6 +136,8 @@ An administrator who deletes their own passkey, in their profile or through the 
 ### Domain coverage
 
 A passkey is bound to the shop's domain (that is what makes it phishing-resistant). Trusted origins are derived from `APP_URL` and the configured sales channel domains — never from the request host. On a domain that is not covered, the browser will not offer the passkey, and both the login button and the account "add a passkey" control stay hidden; the password login remains available.
+
+Only domains of sales channels of the type *Storefront* count, next to `APP_URL`. Domains of headless sales channels are not trusted, because they often hold placeholder addresses. A headless frontend can therefore use passkeys only if it runs on `APP_URL` or on a domain that is also assigned to an active storefront sales channel, and if the Store API is called on a host that yields the same passkey domain.
 
 If a covered domain is later retired, or the shared parent domain is changed, a passkey created for it can no longer run a login ceremony. Such a passkey is not silently dropped: it stays listed in the customer account with a note that its domain is no longer active, so it remains renameable and deletable and never becomes stranded.
 

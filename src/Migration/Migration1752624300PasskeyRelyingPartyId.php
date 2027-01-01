@@ -15,6 +15,12 @@ class Migration1752624300PasskeyRelyingPartyId extends MigrationStep
 
     public function update(Connection $connection): void
     {
+        // Skips the backfill too: APP_URL may have changed since, and a wrong rp id locks the
+        // owner out, while a row without one stays usable.
+        if ($this->columnExists($connection, 'act_passkey_credential', 'rp_id')) {
+            return;
+        }
+
         $connection->executeStatement(
             'ALTER TABLE `act_passkey_credential` ADD `rp_id` VARCHAR(255) NULL AFTER `realm`'
         );

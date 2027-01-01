@@ -1,3 +1,11 @@
+# 1.4.2
+
+- Die Deinstallation entfernt jetzt alle Passkey-Daten, außer Sie behalten die Plugin-Daten bewusst. **Bitte beachten:** Ohne diese Option werden die Passkeys aller Kunden und Administratoren endgültig gelöscht. Die Anmeldung per Passwort ist davon nicht betroffen.
+- Das Plugin lässt sich nach einer Deinstallation wieder installieren, auch in Shops, in denen eine frühere Version ihre Tabellen zurückgelassen hat. Ist die Installation dort schon einmal fehlgeschlagen, führen Sie vorher `bin/console plugin:refresh` aus.
+- README und Infobox stellen klar: Das Entfernen eines Passkeys beendet die übrigen Sitzungen von Kunden, nicht die von Administratoren, die ihren eigenen Passkey entfernen.
+- Das README beschreibt jetzt, auf welchen Domains ein Headless-Frontend Passkeys nutzen kann.
+- Getestet mit Shopware 6.7.17.1.
+
 # 1.4.1
 
 - Die Service- und Routen-Definitionen sind von XML auf PHP umgestellt, weil Shopware 6.8 keine XML-Konfiguration mehr lädt. Am Verhalten ändert sich nichts.

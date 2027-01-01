@@ -1,3 +1,11 @@
+# 1.4.2
+
+- Uninstalling the plugin now removes all passkey data, unless you choose to keep the plugin data. **Please note:** without that option, the passkeys of all customers and administrators are deleted for good. The password login is not affected.
+- The plugin can be installed again after an uninstall, including in shops where an earlier version left its tables behind. Run `bin/console plugin:refresh` first if the installation failed before.
+- The README and the information box now state that removing a passkey ends the other sessions of customers, not those of administrators who remove their own.
+- The README now describes which domains a headless frontend can use passkeys on.
+- Tested with Shopware 6.7.17.1.
+
 # 1.4.1
 
 - Service and route definitions moved from XML to PHP, because Shopware 6.8 no longer loads XML configuration. Nothing changes in behaviour.
