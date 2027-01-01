@@ -519,6 +519,7 @@ final class PasskeyGovernanceControllerTest extends TestCase
                 'accessKey' => $accessKey,
                 'secretAccessKey' => $secret,
                 'admin' => true,
+                'active' => true,
             ]], $systemContext)
         );
 

@@ -647,6 +647,7 @@ final class CeremonyRoundTripTest extends TestCase
             'lastName' => 'Mustermann',
             'email' => Uuid::randomHex() . '@example.test',
             'admin' => true,
+            'active' => true,
         ]], Context::createDefaultContext());
 
         return $userId;

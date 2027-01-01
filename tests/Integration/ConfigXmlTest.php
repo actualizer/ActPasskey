@@ -91,7 +91,8 @@ final class ConfigXmlTest extends TestCase
         $element = $this->findElement('ActPasskey.config.enrollmentPrompt');
 
         static::assertNotNull($element);
-        static::assertTrue($element['config']['defaultValue'] ?? null);
+        // Early 6.7 releases return the default as a string.
+        static::assertTrue(filter_var($element['config']['defaultValue'] ?? null, \FILTER_VALIDATE_BOOL));
     }
 
     public function testConfigXmlDeclaresMaxPasskeysPerAccountField(): void
@@ -112,7 +113,7 @@ final class ConfigXmlTest extends TestCase
         $element = $this->findElement('ActPasskey.config.maxPasskeysPerAccount');
 
         static::assertNotNull($element);
-        static::assertSame(10, $element['config']['defaultValue'] ?? null);
+        static::assertSame('10', (string) ($element['config']['defaultValue'] ?? '')); // string in early 6.7 releases
     }
 
     /**

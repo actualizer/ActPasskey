@@ -3,17 +3,14 @@
 namespace Actualize\Passkey\Tests\Integration\Controller;
 
 use Actualize\Passkey\Controller\Admin\PasskeyAdminChallengeController;
+use Actualize\Passkey\Tests\Integration\RateLimiterFactoryBehaviour;
 use Actualize\Passkey\WebAuthn\Ceremony\AuthenticationCeremony;
 use PHPUnit\Framework\TestCase;
-use Psr\Clock\ClockInterface;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\RateLimiter\Exception\RateLimitExceededException;
 use Shopware\Core\Framework\RateLimiter\RateLimiter;
-use Shopware\Core\Framework\RateLimiter\RateLimiterFactory;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
-use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * Proves the unauthenticated challenge endpoint actually consults its limiter and
@@ -30,6 +27,7 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 final class PasskeyChallengeRateLimitTest extends TestCase
 {
     use IntegrationTestBehaviour;
+    use RateLimiterFactoryBehaviour;
 
     public function testChallengeEndpointStopsServingOnceTheBucketIsSpent(): void
     {
@@ -37,12 +35,7 @@ final class PasskeyChallengeRateLimitTest extends TestCase
         $limit = $limiterConfig['limit'];
 
         $rateLimiter = new RateLimiter();
-        $rateLimiter->registerLimiterFactory('act_passkey_challenge', new RateLimiterFactory(
-            $limiterConfig,
-            new InMemoryStorage(),
-            static::getContainer()->get(SystemConfigService::class),
-            static::getContainer()->get(ClockInterface::class),
-        ));
+        $rateLimiter->registerLimiterFactory('act_passkey_challenge', $this->rateLimiterFactory($limiterConfig));
 
         $ceremony = static::getContainer()->get(AuthenticationCeremony::class);
         static::assertInstanceOf(AuthenticationCeremony::class, $ceremony);

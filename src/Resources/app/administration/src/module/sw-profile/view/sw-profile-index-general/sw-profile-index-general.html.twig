@@ -20,12 +20,14 @@
                     <span class="sw-data-grid__cell-value">
                         {{ item.name }}
                     </span>
-                    <mt-badge
+                    <sw-label
                         v-if="item.cloneWarningAt"
-                        variant="attention"
+                        variant="warning"
+                        size="small"
+                        style="margin-left: 8px;"
                     >
                         {{ $t('act-passkey.manage.cloneWarning') }}
-                    </mt-badge>
+                    </sw-label>
                     {% endblock %}
                 </template>
 
@@ -62,10 +64,13 @@
             {% endblock %}
 
             {% block act_passkey_profile_card_empty %}
+            {# 6.7.0 has no mt-empty-state and renders only the slot; the component ignores it. #}
             <mt-empty-state
                 v-else
                 :headline="$t('act-passkey.manage.empty')"
-            />
+            >
+                {{ $t('act-passkey.manage.empty') }}
+            </mt-empty-state>
             {% endblock %}
 
             <template #footer>

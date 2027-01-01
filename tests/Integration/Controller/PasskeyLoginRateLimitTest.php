@@ -3,23 +3,20 @@
 namespace Actualize\Passkey\Tests\Integration\Controller;
 
 use Actualize\Passkey\Controller\Store\PasskeyStoreApiController;
+use Actualize\Passkey\Tests\Integration\RateLimiterFactoryBehaviour;
 use Actualize\Passkey\WebAuthn\Ceremony\AuthenticationCeremony;
 use Actualize\Passkey\WebAuthn\Customer\CustomerPasskeyLoginService;
 use PHPUnit\Framework\TestCase;
-use Psr\Clock\ClockInterface;
 use Shopware\Core\Framework\RateLimiter\Exception\RateLimitExceededException;
 use Shopware\Core\Framework\RateLimiter\RateLimiter;
-use Shopware\Core\Framework\RateLimiter\RateLimiterFactory;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\Framework\Validation\DataBag\RequestDataBag;
 use Shopware\Core\System\SalesChannel\Context\SalesChannelContextFactory;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
-use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\TestDefaults;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * Pins that failed customer logins accumulate against the bucket and eventually
@@ -35,6 +32,7 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 final class PasskeyLoginRateLimitTest extends TestCase
 {
     use IntegrationTestBehaviour;
+    use RateLimiterFactoryBehaviour;
 
     public function testFailedLoginsAccumulateUntilTheBucketRefuses(): void
     {
@@ -92,12 +90,7 @@ final class PasskeyLoginRateLimitTest extends TestCase
         static::assertSame('time_backoff', $bucket['policy']);
 
         $rateLimiter = new RateLimiter();
-        $rateLimiter->registerLimiterFactory('act_passkey_login', new RateLimiterFactory(
-            $bucket + ['id' => 'act_passkey_login'],
-            new InMemoryStorage(),
-            static::getContainer()->get(SystemConfigService::class),
-            static::getContainer()->get(ClockInterface::class),
-        ));
+        $rateLimiter->registerLimiterFactory('act_passkey_login', $this->rateLimiterFactory($bucket + ['id' => 'act_passkey_login']));
 
         $ceremony = static::getContainer()->get(AuthenticationCeremony::class);
         static::assertInstanceOf(AuthenticationCeremony::class, $ceremony);

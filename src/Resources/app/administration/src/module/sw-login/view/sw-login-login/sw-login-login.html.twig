@@ -7,12 +7,13 @@
         <mt-button
             v-if="isWebAuthnSupported"
             class="act-passkey-login__button"
+            :style="{ marginTop: passkeyButtonMargin }"
             variant="secondary"
             size="default"
             :block="true"
             @click.prevent="onPasskeyLogin"
         >
-            {{ $t('sw-login.act-passkey.button') }}
+            {{ passkeyText('button') }}
         </mt-button>
     {% endblock %}
 {% endblock %}

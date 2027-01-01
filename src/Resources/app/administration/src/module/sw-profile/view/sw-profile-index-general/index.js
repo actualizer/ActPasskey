@@ -5,6 +5,7 @@ import {
 } from '../../../../util/base64url';
 import { rateLimitSeconds } from '../../../../util/rate-limit';
 import { passkeyLimitMax } from '../../../../util/passkey-limit';
+import { isPasskeySupported } from '../../../../util/passkey-support';
 
 const { Component } = Shopware;
 
@@ -21,7 +22,7 @@ Component.override('sw-profile-index-general', {
         return {
             passkeys: [],
             isPasskeyLoading: false,
-            isWebAuthnSupported: !!window.PublicKeyCredential,
+            isWebAuthnSupported: isPasskeySupported(window),
             passkeyVerifyModalOpen: false,
             pendingAction: null,
             passkeyRenameItem: null,

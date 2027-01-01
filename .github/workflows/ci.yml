@@ -37,14 +37,19 @@ jobs:
           YAML
 
       - name: shopware-cli extension validate
-        uses: shopware/github-actions/extension-verifier@main
+        uses: shopware/github-actions/extension-verifier@08b15dd70cb03eaa8165ef40df7fe344c9536457 # main, 2026-12-28
         with:
           action: check
           check-against: ${{ matrix.check-against }}
 
   tests:
-    name: PHPStan & PHPUnit (Shopware 6.7.17.1)
+    name: PHPStan & PHPUnit (Shopware ${{ matrix.shopware }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest supported release and the current one.
+        shopware: [ 6.7.0.0, 6.7.17.1 ]
     env:
       # tests/bootstrap.php falls back to a local development DSN when this is unset.
       TEST_DATABASE_URL: mysql://root@127.0.0.1/test_passkey
@@ -52,10 +57,10 @@ jobs:
       # Checks out Shopware to the workspace root and this repository to
       # custom/plugins/ActPasskey, then installs its composer requirements.
       - name: Set up Shopware
-        uses: shopware/github-actions/setup-extension@main
+        uses: shopware/github-actions/setup-extension@08b15dd70cb03eaa8165ef40df7fe344c9536457 # main, 2026-12-28
         with:
           extensionName: ActPasskey
-          shopwareVersion: v6.7.17.1
+          shopwareVersion: v${{ matrix.shopware }}
           phpVersion: '8.4'
           # Advisories on Shopware's own dependencies would block this throwaway test install.
           allow-insecure-versions: 'true'
@@ -63,6 +68,7 @@ jobs:
       # The checkout's extension installer would load every installed PHPStan extension;
       # this plugin's standard is its own config plus phpstan-strict-rules only.
       - name: PHPStan
+        if: matrix.shopware != '6.7.0.0'
         run: |
           rm -rf vendor/phpstan/extension-installer
           composer dump-autoload --no-scripts --quiet

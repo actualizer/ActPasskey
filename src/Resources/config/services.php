@@ -12,6 +12,8 @@ use Actualize\Passkey\Entity\PasskeyUserHandle\PasskeyUserHandleDefinition;
 use Actualize\Passkey\OAuth\AdminLoginPolicy;
 use Actualize\Passkey\OAuth\PasskeyGrant;
 use Actualize\Passkey\OAuth\PasskeyGrantSubscriber;
+use Actualize\Passkey\ScheduledTask\PruneChallengesTask;
+use Actualize\Passkey\ScheduledTask\PruneChallengesTaskHandler;
 use Actualize\Passkey\Session\SessionRevoker;
 use Actualize\Passkey\Subscriber\Storefront\AccountOverviewEnrollmentPromptSubscriber;
 use Actualize\Passkey\Subscriber\Storefront\AccountProfilePasskeysSubscriber;
@@ -68,6 +70,17 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             service('lock.factory'),
         ]);
 
+    $services->set(PruneChallengesTask::class)
+        ->tag('shopware.scheduled.task');
+
+    $services->set(PruneChallengesTaskHandler::class)
+        ->args([
+            service('scheduled_task.repository'),
+            service('monolog.logger.act_passkey'),
+            service('act_passkey.challenge_pool'),
+        ])
+        ->tag('messenger.message_handler');
+
     $services->set(RelyingPartyIdResolver::class)
         ->public()
         ->args([
@@ -107,6 +120,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             service(RelyingPartyIdResolver::class),
             service(WebauthnSerializer::class),
             service(PasskeyLimit::class),
+            service('lock.factory'),
         ]);
 
     $services->set(AuthenticationCeremony::class)
@@ -241,7 +255,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('kernel.event_subscriber');
 
     $services->set(AdministrationLoginScriptsExtension::class)
-        ->args([service('kernel')])
+        ->args([
+            service('kernel'),
+            service(OriginAllowlistProvider::class),
+        ])
         ->tag('twig.extension');
 
     $services->set(PasskeyGrant::class)

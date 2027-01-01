@@ -4,6 +4,7 @@ namespace Actualize\Passkey\Tests\Integration\Store;
 
 use Actualize\Passkey\Controller\Store\PasskeyManageStoreApiController;
 use Actualize\Passkey\Session\SessionRevoker;
+use Actualize\Passkey\Tests\Integration\RateLimiterFactoryBehaviour;
 use Actualize\Passkey\Tests\Integration\WebAuthn\Ceremony\SoftwareAuthenticator;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
@@ -15,7 +16,6 @@ use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Clock\ClockInterface;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
@@ -30,7 +30,6 @@ use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\RateLimiter\Exception\RateLimitExceededException;
 use Shopware\Core\Framework\RateLimiter\RateLimiter;
-use Shopware\Core\Framework\RateLimiter\RateLimiterFactory;
 use Shopware\Core\Framework\Routing\RoutingException;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\Framework\Test\TestCaseBase\SalesChannelApiTestBehaviour;
@@ -46,10 +45,10 @@ use Shopware\Core\System\SalesChannel\Context\SalesChannelContextService;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\TestDefaults;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * Proves the customer self-service store-api: enrollment is only possible for an
@@ -62,6 +61,7 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 final class PasskeyManageStoreApiControllerTest extends TestCase
 {
     use IntegrationTestBehaviour;
+    use RateLimiterFactoryBehaviour;
     use SalesChannelApiTestBehaviour;
 
     private const PLAIN_PASSWORD = 'shopware';
@@ -524,7 +524,7 @@ final class PasskeyManageStoreApiControllerTest extends TestCase
         $revoker = new SessionRevoker(
             $persister,
             $this->getContainer()->get(RefreshTokenRepository::class),
-            $this->getContainer()->get(AuthCodeRepository::class),
+            $this->getContainer()->get(AuthCodeRepository::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             $spy,
         );
 
@@ -795,12 +795,7 @@ final class PasskeyManageStoreApiControllerTest extends TestCase
     {
         $rateLimiter = new RateLimiter();
         foreach (['act_passkey_register', 'act_passkey_challenge', 'act_passkey_delete'] as $name) {
-            $rateLimiter->registerLimiterFactory($name, new RateLimiterFactory(
-                $this->bucketConfig($name) + ['id' => $name],
-                new InMemoryStorage(),
-                $this->getContainer()->get(SystemConfigService::class),
-                $this->getContainer()->get(ClockInterface::class),
-            ));
+            $rateLimiter->registerLimiterFactory($name, $this->rateLimiterFactory($this->bucketConfig($name) + ['id' => $name]));
         }
 
         return new PasskeyManageStoreApiController(

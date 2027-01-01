@@ -20,8 +20,8 @@ parameters:
             message: '#^Call to deprecated method addFlags\(\)#'
             path: src/Entity
         # The constructor is deprecated as a whole because its $options
-        # parameter goes away in 6.8. The call already passes
-        # $salesChannelContext, so there is nothing left to correct here.
+        # parameter goes away in 6.8. The replacement signature does not exist in
+        # the lowest supported 6.7. Revisit together with the <6.8 constraint.
         -
             message: '#^Call to deprecated method __construct\(\) of class .*CustomerPasswordMatches#'
             path: src/Controller/Store/PasskeyManageStoreApiController.php

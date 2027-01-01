@@ -3,11 +3,26 @@
 {% block administration_login_scripts %}
     {{ parent() }}
 
-    {# The URL must match /api/_info/config character for character: after login
-       the boot injects a second tag for the same file, and the browser skips
+    {# A plain script tag can run before the core has set `window.Shopware`: up to
+       6.7.5 the core loads it asynchronously. So the bundle is imported from the
+       core's login hook, and the application start waits for it.
+
+       The URL must match /api/_info/config character for character: after login
+       the boot injects a tag for the same file, and the browser skips
        re-evaluating the module only on an identical URL. `asset(src)` would add a
        cache-busting query and every override would run twice. #}
-    {% for src in act_passkey_admin_scripts() %}
-        <script type="module" src="{{ asset('', 'asset') ~ src }}" nonce="{{ cspNonce }}"></script>
-    {% endfor %}
+    <script nonce="{{ cspNonce }}">
+        window._actPasskeyAdminOrigin = {{ act_passkey_admin_origin()|json_encode|raw }};
+        window._swLoginOverrides = window._swLoginOverrides || [];
+        window._swLoginOverrides.push(() => {
+            const bundles = Promise.allSettled([
+                {% for src in act_passkey_admin_scripts() %}
+                import({{ (asset('', 'asset') ~ src)|json_encode|raw }}),
+                {% endfor %}
+            ]);
+            const startApplication = window.startApplication;
+
+            window.startApplication = () => bundles.then(() => startApplication());
+        });
+    </script>
 {% endblock %}

@@ -6,7 +6,7 @@ Passkeys are additive: the password login keeps working for every account. Anyon
 
 ## Requirements
 
-- Shopware `>=6.7 <6.8`, tested with 6.7.17.1
+- Shopware `>=6.7 <6.8`, tested with 6.7.0.0, 6.7.12.2 and 6.7.17.1
 - PHP 8.4 or higher
 
 ## Features
@@ -135,7 +135,9 @@ An administrator who deletes their own passkey, in their profile or through the 
 
 ### Domain coverage
 
-A passkey is bound to the shop's domain (that is what makes it phishing-resistant). Trusted origins are derived from `APP_URL` and the configured sales channel domains — never from the request host. On a domain that is not covered, the browser will not offer the passkey, and both the login button and the account "add a passkey" control stay hidden; the password login remains available.
+A passkey is bound to the shop's domain (that is what makes it phishing-resistant). Trusted origins are derived from `APP_URL` and, for customers, the configured sales channel domains — never from the request host. On a domain that is not covered, the browser will not offer the passkey, and both the login button and the account "add a passkey" control stay hidden; the password login remains available.
+
+The administration accepts passkeys only on the exact origin of `APP_URL` (scheme, host and port). Opened on any other address, including a subdomain of `APP_URL`, it shows neither the login button nor **Register new passkey**.
 
 Only domains of sales channels of the type *Storefront* count, next to `APP_URL`. Domains of headless sales channels are not trusted, because they often hold placeholder addresses. A headless frontend can therefore use passkeys only if it runs on `APP_URL` or on a domain that is also assigned to an active storefront sales channel, and if the Store API is called on a host that yields the same passkey domain.
 
@@ -150,7 +152,9 @@ On a single application server this is correct. Behind a load balancer with more
 For a clustered deployment, point both at shared backends:
 
 - Override the challenge pool with a shared adapter (for example Redis) via `framework.cache.pools.act_passkey.challenge_pool.adapter` in your own config. Because of the pinning above, the plugin will **not** switch automatically when you move the rest of Shopware to a shared cache.
-- Ensure the application lock uses a shared store (`LOCK_DSN`, for example Redis or a database) instead of the default `flock`. A shop already running multiple nodes normally has this configured for Shopware core anyway. On a single server, the default `flock` store also leaves one empty lock file per redeemed challenge in the system temp directory, because the lock component never deletes them; pointing `LOCK_DSN` at `semaphore`, Redis or a database avoids these files.
+- Ensure the application lock uses a shared store (`LOCK_DSN`, for example Redis or a database) instead of the default `flock`. A shop already running multiple nodes normally has this configured for Shopware core anyway. On a single server, the default `flock` store also leaves one empty lock file per redeemed challenge in the system temp directory, because the lock component never deletes them; pointing `LOCK_DSN` at `semaphore`, Redis or a database avoids these files. The same applies to one lock file per account that registers a passkey.
+
+Challenges that are never redeemed, for example after a cancelled login, expire after two minutes. The daily scheduled task `act_passkey.prune_challenges` deletes their cache files.
 
 ### Credential names
 

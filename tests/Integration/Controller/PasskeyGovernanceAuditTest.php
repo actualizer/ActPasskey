@@ -4,12 +4,12 @@ namespace Actualize\Passkey\Tests\Integration\Controller;
 
 use Actualize\Passkey\Controller\Admin\PasskeyGovernanceController;
 use Actualize\Passkey\Session\SessionRevoker;
+use Actualize\Passkey\Tests\Integration\RateLimiterFactoryBehaviour;
 use Actualize\Passkey\Tests\Integration\WebAuthn\Ceremony\SoftwareAuthenticator;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
 use PHPUnit\Framework\TestCase;
-use Psr\Clock\ClockInterface;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
@@ -18,14 +18,11 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\RateLimiter\Exception\RateLimitExceededException;
 use Shopware\Core\Framework\RateLimiter\RateLimiter;
-use Shopware\Core\Framework\RateLimiter\RateLimiterFactory;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\PlatformRequest;
-use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\TestDefaults;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * The audit record and the throttle of operator revocation. The controller is called
@@ -37,6 +34,7 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 final class PasskeyGovernanceAuditTest extends TestCase
 {
     use IntegrationTestBehaviour;
+    use RateLimiterFactoryBehaviour;
 
     private string $host;
 
@@ -148,12 +146,7 @@ final class PasskeyGovernanceAuditTest extends TestCase
         // APP_ENV=test wraps container limiters in NoLimiter — build a real one over the
         // plugin's shipped bucket config, backed by process-local storage.
         $rateLimiter = new RateLimiter();
-        $rateLimiter->registerLimiterFactory('act_passkey_delete', new RateLimiterFactory(
-            $bucket + ['id' => 'act_passkey_delete'],
-            new InMemoryStorage(),
-            static::getContainer()->get(SystemConfigService::class),
-            static::getContainer()->get(ClockInterface::class),
-        ));
+        $rateLimiter->registerLimiterFactory('act_passkey_delete', $this->rateLimiterFactory($bucket + ['id' => 'act_passkey_delete']));
 
         $controller = $this->controller($this->spyLogger(), $rateLimiter);
         $context = $this->operatorContext(Uuid::randomHex());
@@ -295,6 +288,7 @@ final class PasskeyGovernanceAuditTest extends TestCase
             'lastName' => 'Mustermann',
             'email' => Uuid::randomHex() . '@example.test',
             'admin' => true,
+            'active' => true,
         ]], Context::createDefaultContext());
 
         return $userId;

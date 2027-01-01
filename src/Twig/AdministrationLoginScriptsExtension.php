@@ -2,6 +2,7 @@
 
 namespace Actualize\Passkey\Twig;
 
+use Actualize\Passkey\WebAuthn\RelyingParty\OriginAllowlistProvider;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -23,14 +24,17 @@ class AdministrationLoginScriptsExtension extends AbstractExtension
 
     private const MANIFEST_PATH = '/Resources/public/administration/.vite/entrypoints.json';
 
-    public function __construct(private readonly KernelInterface $kernel)
-    {
+    public function __construct(
+        private readonly KernelInterface $kernel,
+        private readonly OriginAllowlistProvider $origins,
+    ) {
     }
 
     public function getFunctions(): array
     {
         return [
             new TwigFunction('act_passkey_admin_scripts', $this->getScripts(...)),
+            new TwigFunction('act_passkey_admin_origin', $this->origins->adminOrigin(...)),
         ];
     }
 

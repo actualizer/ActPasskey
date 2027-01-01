@@ -23,7 +23,7 @@ final class OriginAllowlistProvider
      */
     public function origins(Realm $realm, Context $context): array
     {
-        $origins = [$this->toOrigin($this->appUrl)];
+        $origins = [$this->adminOrigin()];
 
         if ($realm === Realm::Customer) {
             foreach ($this->domains->origins($context) as $origin) {
@@ -32,6 +32,14 @@ final class OriginAllowlistProvider
         }
 
         return array_values(array_unique(array_filter($origins)));
+    }
+
+    /**
+     * The only origin admin ceremonies are accepted from. Empty if APP_URL is malformed.
+     */
+    public function adminOrigin(): string
+    {
+        return $this->toOrigin($this->appUrl);
     }
 
     private function toOrigin(string $url): string

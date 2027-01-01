@@ -13,6 +13,7 @@ use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
 use Cose\Algorithms;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Symfony\Component\Lock\LockFactory;
 use Webauthn\AuthenticatorAttestationResponse;
 use Webauthn\AuthenticatorAttestationResponseValidator;
 use Webauthn\AuthenticatorSelectionCriteria;
@@ -28,6 +29,8 @@ use Webauthn\PublicKeyCredentialUserEntity;
  */
 final class RegistrationCeremony
 {
+    private const LOCK_PREFIX = 'act_passkey_registration.';
+
     public function __construct(
         private readonly CeremonyFactory $ceremonyFactory,
         private readonly ChallengeStore $challengeStore,
@@ -36,6 +39,7 @@ final class RegistrationCeremony
         private readonly RelyingPartyIdResolver $rpIdResolver,
         private readonly WebauthnSerializer $serializer,
         private readonly PasskeyLimit $limit,
+        private readonly LockFactory $lockFactory,
     ) {
     }
 
@@ -99,22 +103,33 @@ final class RegistrationCeremony
         );
         $record = $validator->check($response, $options, $host);
 
-        $this->credentials->save([
-            'id' => Uuid::randomHex(),
-            'realm' => $realm->value,
-            // Taken from the options actually used, never re-resolved: the stored and
-            // the signed value must not be able to drift apart.
-            'rpId' => $options->rp->id,
-            'userId' => $realm === Realm::Admin ? $accountId : null,
-            'customerId' => $realm === Realm::Customer ? $accountId : null,
-            'credentialId' => $record->publicKeyCredentialId,
-            'publicKey' => $record->credentialPublicKey,
-            'signCount' => $record->counter,
-            'userHandle' => $options->user->id,
-            'aaguid' => $record->aaguid->toRfc4122(),
-            'transports' => $record->transports,
-            'name' => $name,
-        ], $context);
+        // Counting and saving must not interleave with a parallel registration of the
+        // same account, or both pass the check and exceed the limit.
+        $lock = $this->lockFactory->createLock(self::LOCK_PREFIX . $realm->value . '.' . $accountId);
+        $lock->acquire(true);
+
+        try {
+            $this->assertBelowLimit($realm, $accountId, $context);
+
+            $this->credentials->save([
+                'id' => Uuid::randomHex(),
+                'realm' => $realm->value,
+                // Taken from the options actually used, never re-resolved: the stored and
+                // the signed value must not be able to drift apart.
+                'rpId' => $options->rp->id,
+                'userId' => $realm === Realm::Admin ? $accountId : null,
+                'customerId' => $realm === Realm::Customer ? $accountId : null,
+                'credentialId' => $record->publicKeyCredentialId,
+                'publicKey' => $record->credentialPublicKey,
+                'signCount' => $record->counter,
+                'userHandle' => $options->user->id,
+                'aaguid' => $record->aaguid->toRfc4122(),
+                'transports' => $record->transports,
+                'name' => $name,
+            ], $context);
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

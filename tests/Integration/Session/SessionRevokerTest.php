@@ -23,6 +23,7 @@ use Shopware\Core\System\SalesChannel\Context\SalesChannelContextPersister;
 use Shopware\Core\System\SalesChannel\Context\SalesChannelContextService;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Shopware\Core\Test\TestDefaults;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -164,7 +165,7 @@ final class SessionRevokerTest extends TestCase
         $revoker = new SessionRevoker(
             $persister,
             $this->getContainer()->get(RefreshTokenRepository::class),
-            $this->getContainer()->get(AuthCodeRepository::class),
+            $this->getContainer()->get(AuthCodeRepository::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             $spy,
         );
         $customerId = Uuid::randomHex();
@@ -188,7 +189,7 @@ final class SessionRevokerTest extends TestCase
         $revoker = new SessionRevoker(
             $persister,
             $this->getContainer()->get(RefreshTokenRepository::class),
-            $this->getContainer()->get(AuthCodeRepository::class),
+            $this->getContainer()->get(AuthCodeRepository::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             $spy,
         );
         $customerId = $this->createCustomerId();
@@ -213,7 +214,7 @@ final class SessionRevokerTest extends TestCase
         $revoker = new SessionRevoker(
             $this->getContainer()->get(SalesChannelContextPersister::class),
             $refreshTokens,
-            $this->getContainer()->get(AuthCodeRepository::class),
+            $this->getContainer()->get(AuthCodeRepository::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             $spy,
         );
         $userId = Uuid::randomHex();
@@ -253,7 +254,7 @@ final class SessionRevokerTest extends TestCase
         return new SessionRevoker(
             $this->getContainer()->get(SalesChannelContextPersister::class),
             $this->getContainer()->get(RefreshTokenRepository::class),
-            $this->getContainer()->get(AuthCodeRepository::class),
+            $this->getContainer()->get(AuthCodeRepository::class, ContainerInterface::NULL_ON_INVALID_REFERENCE),
             new NullLogger(),
         );
     }
@@ -335,14 +336,21 @@ final class SessionRevokerTest extends TestCase
 
     private function insertRefreshToken(string $userId): void
     {
-        $this->connection()->insert('refresh_token', [
+        $data = [
             'id' => Uuid::randomBytes(),
             'user_id' => Uuid::fromHexToBytes($userId),
             'token_id' => Uuid::randomHex(),
-            'family_id' => Uuid::randomBytes(),
             'issued_at' => '2026-01-01 00:00:00.000',
             'expires_at' => '2099-01-01 00:00:00.000',
-        ]);
+        ];
+
+        // Early 6.7 releases have no token families.
+        $columns = $this->connection()->createSchemaManager()->listTableColumns('refresh_token');
+        if (isset($columns['family_id'])) {
+            $data['family_id'] = Uuid::randomBytes();
+        }
+
+        $this->connection()->insert('refresh_token', $data);
     }
 
     private function refreshTokenCount(string $userId): int

@@ -6,7 +6,7 @@
     <sw-modal
         v-if="lastKnownUser"
         class="sw-inactivity-login__modal"
-        :title="$t('global.sw-inactivity-login.modal.title')"
+        :title="coreSnippet('modal.title')"
         :closable="false"
     >
         <mt-password-field
@@ -36,7 +36,7 @@
                 :disabled="isLoading"
                 @click.prevent="onPasskeyLogin"
             >
-                {{ $t('sw-login.act-passkey.button') }}
+                {{ passkeyText('button') }}
             </mt-button>
         {% endblock %}
 
@@ -47,7 +47,7 @@
                 @click="onBackToLogin"
                 @keydown.enter="onBackToLogin"
             >
-                {{ $t('global.sw-inactivity-login.modal.actions.backToLogin') }}
+                {{ coreSnippet('modal.actions.backToLogin') }}
             </a>
 
             <mt-button

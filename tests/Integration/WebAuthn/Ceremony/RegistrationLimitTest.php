@@ -2,11 +2,16 @@
 
 namespace Actualize\Passkey\Tests\Integration\WebAuthn\Ceremony;
 
+use Actualize\Passkey\WebAuthn\Ceremony\CeremonyFactory;
 use Actualize\Passkey\WebAuthn\Ceremony\RegistrationCeremony;
+use Actualize\Passkey\WebAuthn\Ceremony\WebauthnSerializer;
+use Actualize\Passkey\WebAuthn\Challenge\ChallengeStore;
 use Actualize\Passkey\WebAuthn\Credential\CredentialRepository;
 use Actualize\Passkey\WebAuthn\Credential\PasskeyLimit;
 use Actualize\Passkey\WebAuthn\Credential\PasskeyLimitReachedException;
 use Actualize\Passkey\WebAuthn\Credential\Realm;
+use Actualize\Passkey\WebAuthn\Credential\UserHandleProvider;
+use Actualize\Passkey\WebAuthn\RelyingParty\RelyingPartyIdResolver;
 use PHPUnit\Framework\TestCase;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -14,6 +19,9 @@ use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\TestDefaults;
+use Symfony\Component\Lock\Key;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
 
 /**
  * @internal
@@ -90,6 +98,62 @@ final class RegistrationLimitTest extends TestCase
         }
 
         static::assertCount(2, $this->credentials()->listOwned(Realm::Admin, $userId, $ctx));
+    }
+
+    /**
+     * The rival finishes between this request's first limit check and its save: it
+     * takes the last slot while this one waits for the account lock.
+     */
+    public function testParallelRegistrationCannotExceedTheLimit(): void
+    {
+        $ctx = Context::createDefaultContext();
+        $userId = $this->createAdminUser();
+        $this->insertCredentials(Realm::Admin, $userId, 1, $this->host, $ctx);
+
+        $rival = function () use ($userId, $ctx): void {
+            $this->insertCredentials(Realm::Admin, $userId, 1, $this->host, $ctx);
+        };
+        $store = new class($rival) extends InMemoryStore {
+            public function __construct(private ?\Closure $beforeFirstLock)
+            {
+            }
+
+            public function save(Key $key): void
+            {
+                $callback = $this->beforeFirstLock;
+                $this->beforeFirstLock = null;
+                if ($callback !== null) {
+                    $callback();
+                }
+
+                parent::save($key);
+            }
+        };
+
+        $container = static::getContainer();
+        $reg = new RegistrationCeremony(
+            $container->get(CeremonyFactory::class),
+            $container->get(ChallengeStore::class),
+            $this->credentials(),
+            $container->get(UserHandleProvider::class),
+            $container->get(RelyingPartyIdResolver::class),
+            $container->get(WebauthnSerializer::class),
+            new PasskeyLimit($container->get(SystemConfigService::class)),
+            new LockFactory($store),
+        );
+
+        $create = $reg->createOptions(Realm::Admin, $userId, $this->host, $ctx);
+        $attJson = SoftwareAuthenticator::respondToCreate($create['options'], $this->origin);
+
+        try {
+            $reg->verify(Realm::Admin, $userId, $attJson, $create['challengeId'], $this->host, 'Late', $ctx);
+            static::fail('Expected the limit exception.');
+        } catch (PasskeyLimitReachedException $e) {
+            static::assertSame(2, $e->max);
+        }
+
+        static::assertCount(2, $this->credentials()->listOwned(Realm::Admin, $userId, $ctx));
+        static::assertFalse($store->exists(new Key('act_passkey_registration.admin.' . $userId)));
     }
 
     public function testCredentialsOfOtherRpIdsCount(): void
@@ -176,6 +240,7 @@ final class RegistrationLimitTest extends TestCase
             'lastName' => 'Mustermann',
             'email' => Uuid::randomHex() . '@example.test',
             'admin' => true,
+            'active' => true,
         ]], Context::createDefaultContext());
 
         return $userId;

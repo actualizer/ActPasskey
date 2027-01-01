@@ -1,3 +1,14 @@
+# 1.4.3
+
+- Behoben: Unter Shopware 6.7.0 bis 6.7.5 funktionierte das Plugin in der Administration gar nicht: keine Passkey-Anmeldung auf der Login-Seite, keine Karte **Passkeys** im Profil, in der Kundenansicht und unter *Benutzer & Rechte*. Die Storefront war nicht betroffen.
+- Behoben: Unter Shopware 6.7.0 bis 6.7.12 fehlte die Karte zum Widerrufen der Passkeys anderer Administrationsbenutzer.
+- Behoben: Unter Shopware 6.7.0 bis 6.7.14 erschien seit Plugin-Version 1.2.8 nach einer fehlgeschlagenen Passkey-Anmeldung in der Administration keine Meldung.
+- Behoben: fehlende oder nicht übersetzte Texte in der Administration unter Shopware 6.7.0 bis 6.7.2 sowie ein ungestaltetes Etikett **Möglicherweise kopiert** vor 6.7.9.
+- Die Administration bietet Passkeys nicht mehr auf anderen Adressen als `APP_URL` an, denn dort konnten sie nur fehlschlagen.
+- Gleichzeitige Registrierungen können die maximale Anzahl an Passkeys pro Konto nicht mehr überschreiten.
+- Eine tägliche geplante Aufgabe löscht die Cache-Dateien abgelaufener Anmeldeversuche.
+- Getestet mit Shopware 6.7.0.0, 6.7.12.2 und 6.7.17.1.
+
 # 1.4.2
 
 - Die Deinstallation entfernt jetzt alle Passkey-Daten, außer Sie behalten die Plugin-Daten bewusst. **Bitte beachten:** Ohne diese Option werden die Passkeys aller Kunden und Administratoren endgültig gelöscht. Die Anmeldung per Passwort ist davon nicht betroffen.

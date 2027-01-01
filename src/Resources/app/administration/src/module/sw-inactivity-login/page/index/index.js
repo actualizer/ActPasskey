@@ -1,6 +1,8 @@
 // Snippets live under `sw-login`: a reloaded inactivity screen fetches them
 // without a session, and the endpoint then serves only `sw-login` and `global`.
 import template from './sw-inactivity-login.html.twig';
+import { loginSnippet } from '../../../../util/login-snippet';
+import { isPasskeySupported } from '../../../../util/passkey-support';
 
 const { Component } = Shopware;
 
@@ -9,11 +11,29 @@ Component.override('sw-inactivity-login', {
 
     data() {
         return {
-            isWebAuthnSupported: !!window.PublicKeyCredential,
+            isWebAuthnSupported: isPasskeySupported(window),
         };
     },
 
     methods: {
+        passkeyText(name) {
+            return loginSnippet(
+                (key) => this.$t(key),
+                Shopware.Store.get('session').currentLocale,
+                name
+            );
+        },
+
+        // Core moved these snippets below `global` in 6.7.3.
+        coreSnippet(key) {
+            const current = `global.sw-inactivity-login.${key}`;
+            const text = this.$t(current);
+
+            return text === current
+                ? this.$t(`sw-inactivity-login.${key}`)
+                : text;
+        },
+
         async onPasskeyLogin() {
             this.isLoading = true;
             this.passwordError = null;
@@ -26,7 +46,7 @@ Component.override('sw-inactivity-login', {
                 this.handleLoginSuccess();
             } catch {
                 this.passwordError = {
-                    detail: this.$t('sw-login.act-passkey.error'),
+                    detail: this.passkeyText('error'),
                 };
             } finally {
                 this.isLoading = false;

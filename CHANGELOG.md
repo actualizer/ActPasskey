@@ -1,3 +1,14 @@
+# 1.4.3
+
+- Fixed: on Shopware 6.7.0 to 6.7.5 nothing of the plugin worked in the administration: no passkey sign-in on the login page, no **Passkeys** card in the profile, the customer detail or *Users & permissions*. The storefront was not affected.
+- Fixed: on Shopware 6.7.0 to 6.7.12 the card for revoking the passkeys of other administration users was missing.
+- Fixed: on Shopware 6.7.0 to 6.7.14 a failed passkey sign-in to the administration showed no message since plugin version 1.2.8.
+- Fixed: missing or untranslated texts in the administration on Shopware 6.7.0 to 6.7.2, and an unstyled **Possibly cloned** label before 6.7.9.
+- The administration no longer offers passkeys on addresses other than `APP_URL`, where they could only fail.
+- Parallel registrations can no longer exceed the maximum number of passkeys per account.
+- A daily scheduled task deletes the cache files of expired sign-in attempts.
+- Tested with Shopware 6.7.0.0, 6.7.12.2 and 6.7.17.1.
+
 # 1.4.2
 
 - Uninstalling the plugin now removes all passkey data, unless you choose to keep the plugin data. **Please note:** without that option, the passkeys of all customers and administrators are deleted for good. The password login is not affected.
